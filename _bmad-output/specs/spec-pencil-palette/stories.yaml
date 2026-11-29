@@ -59,6 +59,9 @@
   invoke_dev_with: >-
     selectionClick throttled to about 25 ms, with a stronger tick on settle and on hue-family crossing. Honour reduced motion and the haptics-off setting.
     M2 done-check: smooth on a mid-range phone, and every tick lands on a pencil.
+    Rotation is continuously animated, never stepped: a drag tracks the finger 1:1, release hands off to a friction fling, and the fling eases into the snap with a spring (no visible jump).
+    Tap-to-rotate and button/keyboard rotation animate along the shortest arc (about 250-350 ms, ease-out). Reduced motion swaps these for an instant move or short fade.
+    Use Flutter's built-in physics (FrictionSimulation, SpringSimulation, AnimationController.animateWith), no extra package.
 - id: "8"
   title: Photo extraction engine
   description: >-

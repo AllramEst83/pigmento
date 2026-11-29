@@ -2,7 +2,8 @@
 title: 'Matcher, harmony engine and debug screen'
 type: 'feature'
 created: '2026-11-29'
-status: 'draft'
+status: 'done'
+baseline_commit: '83d6e79dd5d5ade27960df9966625a4f85470654'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
@@ -72,14 +73,14 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `lib/core/matching/match_thresholds.dart` -- `MatchGrade {great, close, far}`, `gradeFor(dE)`, constants `greatMax=5`, `closeMax=10`, `noClosePencilAbove=15`, `lowChromaLimit` (OKLCH C, ≈0.04) -- single source of thresholds
-- [ ] `lib/core/matching/matcher.dart` -- `Matcher(List<ColorItem>)`; `MatchResult match(Lab target, {int count = 3})` → `candidates: List<MatchCandidate(item, deltaE)>`, `best`, `grade` -- CAP-4 ranking
-- [ ] `lib/core/harmony/harmony_engine.dart` -- `HarmonyType` (7), `WheelModel {ryb, oklch}`; `HarmonyResult harmony(OkLch base, HarmonyType, Matcher, {WheelModel model = ryb, double analogousSpread = 30, int monoSteps = 3})`; `HarmonySlot(targetOkLch, offset, candidate, noClosePencil)`; `lowChromaWarning`; monochromatic lightness steps evenly spread across OKLCH L 0.25–0.90, including the step nearest the base; duplicate avoidance per Decisions -- CAP-5
-- [ ] `lib/features/debug/color_match_debug_screen.dart` -- hex field (validated), target swatch, top-3 with ΔE and grade, harmony type picker, RYB/OKLCH toggle, slot list with pencil swatch/code/name or "no close pencil", warning banner -- M1 debug screen
-- [ ] `lib/app/routes.dart`, `router.dart`, `lib/features/settings/settings_screen.dart` -- `/debug/match` route and always-visible Settings row per Decisions -- reachability
-- [ ] `test/core/matching/matcher_test.dart` -- matcher and grade rows of the matrix -- ranking correctness
-- [ ] `test/core/harmony/harmony_engine_test.dart` -- RYB/OKLCH complement on Supracolor, slot counts for every type on both Supracolor and the fixture system, spread bounds, no-close-pencil, low-chroma, determinism -- harmony correctness
-- [ ] `test/features/color_match_debug_screen_test.dart` -- typing a pencil's hex shows that pencil as Great; an invalid hex shows an error; switching model changes the complement -- M1 done-check
+- [x] `lib/core/matching/match_thresholds.dart` -- `MatchGrade {great, close, far}`, `gradeFor(dE)`, constants `greatMax=5`, `closeMax=10`, `noClosePencilAbove=15`, `lowChromaLimit` (OKLCH C, ≈0.04) -- single source of thresholds
+- [x] `lib/core/matching/matcher.dart` -- `Matcher(List<ColorItem>)`; `MatchResult match(Lab target, {int count = 3})` → `candidates: List<MatchCandidate(item, deltaE)>`, `best`, `grade` -- CAP-4 ranking
+- [x] `lib/core/harmony/harmony_engine.dart` -- `HarmonyType` (7), `WheelModel {ryb, oklch}`; `HarmonyResult harmony(OkLch base, HarmonyType, Matcher, {WheelModel model = ryb, double analogousSpread = 30, int monoSteps = 3})`; `HarmonySlot(targetOkLch, offset, candidate, noClosePencil)`; `lowChromaWarning`; monochromatic lightness steps evenly spread across OKLCH L 0.25–0.90, including the step nearest the base; duplicate avoidance per Decisions -- CAP-5
+- [x] `lib/features/debug/color_match_debug_screen.dart` -- hex field (validated), target swatch, top-3 with ΔE and grade, harmony type picker, RYB/OKLCH toggle, slot list with pencil swatch/code/name or "no close pencil", warning banner -- M1 debug screen
+- [x] `lib/app/routes.dart`, `router.dart`, `lib/features/settings/settings_screen.dart` -- `/debug/match` route and always-visible Settings row per Decisions -- reachability
+- [x] `test/core/matching/matcher_test.dart` -- matcher and grade rows of the matrix -- ranking correctness
+- [x] `test/core/harmony/harmony_engine_test.dart` -- RYB/OKLCH complement on Supracolor, slot counts for every type on both Supracolor and the fixture system, spread bounds, no-close-pencil, low-chroma, determinism -- harmony correctness
+- [x] `test/features/color_match_debug_screen_test.dart` -- typing a pencil's hex shows that pencil as Great; an invalid hex shows an error; switching model changes the complement -- M1 done-check
 
 **Acceptance Criteria:**
 - Given the 80 box, when `#FF0000` is entered on the debug screen, then three owned pencils are shown with ΔE and grade, and the RYB complement slot shows a green pencil.
@@ -87,9 +88,37 @@ context:
 
 ## Implementation Notes
 
+- The matcher class is named `Matcher` as specified; it clashes with `package:matcher`'s `Matcher`, so tests import `flutter_test` with `hide Matcher`.
+- `Matcher.rank(Lab)` returns the whole palette ranked (ties by palette order); `match` takes the top `count` from it, and the harmony engine uses `rank` for duplicate avoidance.
+- `HarmonyResult` holds `baseSlot` (the base snapped, offset 0) separately from `slots` (targets in table order). `HarmonySlot.offset` is the hue offset on the chosen wheel; it is 0 for monochromatic steps.
+- Monochromatic: `monoSteps` lightness values evenly spaced over OKLCH L 0.25–0.90, ends included; the step nearest the base is kept (not dropped), and duplicate avoidance moves it off the base pencil when an unused one is within ΔE 15. `monoSteps` outside 3–5 throws `ArgumentError`.
+- Low-chroma warning is `base.c < lowChromaLimit` (0.04, exclusive).
+- An empty palette yields slots with `candidate == null` and `noClosePencil == true`.
+- A no-close-pencil slot reports its nearest pencil for reference only and does not mark it used, so a later close slot can still take it.
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+| # | Layer | Finding | Verdict | Evidence | Route |
+|---|-------|---------|---------|----------|-------|
+| 1 | blind | A no-close-pencil slot still consumes its nearest pencil for duplicate avoidance | medium | `snap` adds to `used` regardless of ΔE; a later close slot is pushed to a worse pencil, contrary to the Decision's intent of 'unused' | patch |
+| 2 | blind | `monochromaticLightnesses` is public and unvalidated (steps 1 gives NaN) | low | division by `steps - 1`; a direct fix | patch |
+| 3 | verif-gap, blind | The unclipped-target matcher test can't detect clipping | medium | asserts only `hasLength(3)`; clipping the target would pass | patch |
+| 4 | verif-gap, blind | 'No close pencil' tile and empty-palette state never rendered in tests | medium | no test contains the strings; inverting the branch passes | patch |
+| 5 | blind | `findsNothing` on lazily built ListView children may pass offstage | low | `ListView(children:)` skips far offstage children; a direct fix with `skipOffstage: false` | patch |
+| 6 | edge, blind | `_tileText` code parse throws StateError on a 'No close pencil' title | low | gives a misleading failure mode; a direct assertion fixes it | patch |
+| 7 | blind | Acceptance criterion 2 (no stray ΔE literals) is not enforced by a test | low | orchestrator grep of matching/harmony/debug finds only the analogous and mono limits; criterion met | reject |
+| 8 | blind | Determinism tests compare two runs in one process | low | the matcher tie-break is pinned separately; harmony goldens are extra | reject |
+| 9 | blind | Debug screen does not expose the spread or step settings | low | the spec's task list does not require it | reject |
+| 10 | blind | Debug screen does not mark repeat, swap or clipped targets | low | diagnostic nicety, not required | reject |
+| 11 | blind | Harmony controls are hidden while the hex is invalid | low | cosmetic for a debug screen | reject |
+| 12 | edge | Results flash on a palette reload | low | the palette changes rarely; debug screen only | reject |
+| 13 | edge | Low-chroma banner shows on monochromatic | low | cosmetic | reject |
+| 14 | edge | Unused spread and steps parameters are validated for every type | low | the frozen matrix rejects them; harmless | reject |
+| 15 | edge | Test helpers resolve paths from the cwd | low | `flutter test` always runs from the package root | reject |
+| 16 | edge | A null-check in a test hides the load failure | low | test diagnostics only | reject |
+| 17 | blind | NaN `base` input leads to NaN ΔE | low | inputs come from validated hex; the fix adds guards | reject |
 
 ## Verification
 

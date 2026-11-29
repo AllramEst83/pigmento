@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/routes.dart';
 import '../../core/model/color_system.dart';
 import '../../data/collection/collection_repository.dart';
 import '../pencils/collection_providers.dart';
@@ -46,6 +48,12 @@ class SettingsScreen extends ConsumerWidget {
                     ready.system,
                     ready.collection.baseSetId,
                   ),
+          ),
+          // Visible in all builds for v1; remove before release.
+          ListTile(
+            leading: const Icon(Icons.bug_report_outlined),
+            title: const Text('Debug: colour match'),
+            onTap: () => context.push(AppRoutes.debugMatch),
           ),
         ],
       ),

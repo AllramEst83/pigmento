@@ -8,4 +8,8 @@ abstract final class AppRoutes {
   static const swatches = '/swatches';
   static const pencils = '/pencils';
   static const settings = '/settings';
+
+  /// Debug colour matcher, reached from Settings (to be removed before
+  /// release).
+  static const debugMatch = '/debug/match';
 }

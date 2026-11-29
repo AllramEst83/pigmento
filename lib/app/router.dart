@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../features/extract/extract_screen.dart';
+import '../features/onboarding/onboarding_screen.dart';
+import '../features/pencils/collection_providers.dart';
 import '../features/pencils/pencils_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/swatches/swatches_screen.dart';
@@ -13,11 +16,26 @@ export 'routes.dart';
 
 /// Builds the app router: a stateful shell with one branch per tab (order
 /// matches [appDestinations]) plus a top-level `/settings` route that is
-/// pushed on the root navigator, above the shell.
-GoRouter createRouter({String initialLocation = AppRoutes.wheel}) {
+/// pushed on the root navigator, above the shell, and the `/onboarding` and
+/// splash routes outside the shell.
+GoRouter createRouter({
+  String initialLocation = AppRoutes.wheel,
+  GoRouterRedirect? redirect,
+  Listenable? refreshListenable,
+}) {
   return GoRouter(
     initialLocation: initialLocation,
+    redirect: redirect,
+    refreshListenable: refreshListenable,
     routes: [
+      GoRoute(
+        path: AppRoutes.splash,
+        builder: (context, state) => const _SplashScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.onboarding,
+        builder: (context, state) => const OnboardingScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             AdaptiveScaffold(navigationShell: navigationShell),
@@ -64,8 +82,52 @@ GoRouter createRouter({String initialLocation = AppRoutes.wheel}) {
   );
 }
 
+/// First-launch gating: where to send [location] given the collection
+/// [status], or null to stay.
+///
+/// No valid collection → onboarding; a valid one → never onboarding or the
+/// splash. While the first load is pending, wait on the splash.
+String? collectionGateRedirect(
+  AsyncValue<CollectionStatus> status,
+  String location,
+) {
+  String? goTo(String target) => location == target ? null : target;
+
+  return switch (status.value) {
+    CollectionReady() =>
+      location == AppRoutes.onboarding || location == AppRoutes.splash
+          ? AppRoutes.wheel
+          : null,
+    CollectionMissing() => goTo(AppRoutes.onboarding),
+    // Never strand the user on the blank splash: onboarding lets them
+    // pick a system and box again (it shows its own errors if the systems
+    // cannot be loaded either).
+    null when status.hasError => goTo(AppRoutes.onboarding),
+    null => goTo(AppRoutes.splash),
+  };
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
-  final router = createRouter();
-  ref.onDispose(router.dispose);
+  final refresh = ValueNotifier<int>(0);
+  ref.listen(collectionStatusProvider, (_, _) => refresh.value++);
+  final router = createRouter(
+    initialLocation: AppRoutes.splash,
+    refreshListenable: refresh,
+    redirect: (context, state) => collectionGateRedirect(
+      ref.read(collectionStatusProvider),
+      state.matchedLocation,
+    ),
+  );
+  ref.onDispose(() {
+    router.dispose();
+    refresh.dispose();
+  });
   return router;
 });
+
+class _SplashScreen extends StatelessWidget {
+  const _SplashScreen();
+
+  @override
+  Widget build(BuildContext context) => const Scaffold();
+}

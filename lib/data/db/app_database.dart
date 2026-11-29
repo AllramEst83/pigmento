@@ -1,0 +1,78 @@
+import 'package:drift/drift.dart';
+import 'package:drift_flutter/drift_flutter.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+part 'app_database.g.dart';
+
+/// Single-row app settings. [id] is always 1.
+@DataClassName('AppSettingsRow')
+class AppSettings extends Table {
+  IntColumn get id => integer().withDefault(const Constant(1))();
+
+  /// The system whose collection is active, or null before onboarding.
+  TextColumn get activeSystemId => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => ['CHECK (id = 1)'];
+}
+
+/// One stored collection per colour system.
+@DataClassName('CollectionRow')
+class Collections extends Table {
+  TextColumn get systemId => text()();
+
+  /// The owned box, or null when only singles are owned.
+  TextColumn get baseSetId => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {systemId};
+}
+
+/// How one pencil differs from the box baseline.
+enum CollectionChangeKind { added, removed }
+
+/// The user's changes to a collection's box: one row per code, so a code
+/// can never be both added and removed, nor listed twice.
+@DataClassName('CollectionChangeRow')
+class CollectionChanges extends Table {
+  TextColumn get systemId => text()();
+  TextColumn get code => text()();
+  TextColumn get kind => textEnum<CollectionChangeKind>()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {systemId, code};
+}
+
+/// User-measured colours that supersede the chart hex. Read-only in v1.
+@DataClassName('ColorOverrideRow')
+class ColorOverrides extends Table {
+  TextColumn get systemId => text()();
+  TextColumn get code => text()();
+  TextColumn get hex => text()();
+  TextColumn get source => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {systemId, code};
+}
+
+@DriftDatabase(
+  tables: [AppSettings, Collections, CollectionChanges, ColorOverrides],
+)
+class AppDatabase extends _$AppDatabase {
+  AppDatabase(super.e);
+
+  /// Opens the on-device database file.
+  factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'pigmento'));
+
+  @override
+  int get schemaVersion => 1;
+}
+
+final appDatabaseProvider = Provider<AppDatabase>((ref) {
+  final db = AppDatabase.open();
+  ref.onDispose(db.close);
+  return db;
+});

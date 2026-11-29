@@ -1,13 +1,17 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pigmento/app/router.dart';
+import 'package:pigmento/data/collection/collection_repository.dart';
 import 'package:pigmento/features/extract/extract_screen.dart';
 import 'package:pigmento/features/pencils/pencils_screen.dart';
 import 'package:pigmento/features/settings/settings_screen.dart';
 import 'package:pigmento/features/swatches/swatches_screen.dart';
 import 'package:pigmento/features/wheel/wheel_screen.dart';
 import 'package:pigmento/ui/theme.dart';
+
+import '../helpers/collection_harness.dart';
 
 void _setWidth(WidgetTester tester, double width) {
   tester.view.devicePixelRatio = 1;
@@ -19,12 +23,22 @@ Future<GoRouter> _pumpApp(WidgetTester tester, double width) async {
   addTearDown(tester.view.reset);
   final router = createRouter();
   addTearDown(router.dispose);
+  // My pencils and Settings read the collection, so give them one.
+  final db = memoryDatabase();
+  addTearDown(() => tearDownApp(tester, db));
+  await tester.runAsync(
+    () =>
+        CollectionRepository(db, testSystems()).setBase(supracolorId, 'box-12'),
+  );
   await tester.pumpWidget(
-    MaterialApp.router(
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      themeMode: ThemeMode.dark,
-      routerConfig: router,
+    ProviderScope(
+      overrides: collectionOverrides(db, testSystems()),
+      child: MaterialApp.router(
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.dark(),
+        themeMode: ThemeMode.dark,
+        routerConfig: router,
+      ),
     ),
   );
   await tester.pumpAndSettle();

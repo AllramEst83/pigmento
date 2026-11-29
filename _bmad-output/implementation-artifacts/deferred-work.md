@@ -7,3 +7,6 @@
 - source_spec: `_bmad-output/specs/spec-pencil-palette/stories/2-color-system-data-model-and-repository.md`
   summary: Test that `ColorSystemRepository` ignores `assets/systems/<sub>/*.json` and that `listSystems()` returns systems in sorted path order, once the system picker (story 3) depends on it.
   evidence: removing the subdirectory clause or the `..sort()` leaves every current test green.
+- source_spec: `_bmad-output/specs/spec-pencil-palette/stories/3-onboarding-and-my-pencils-collection.md`
+  summary: Test the "Could not save" snackbar paths in onboarding `_finish` and Settings `_save` with a fake collection repository whose `setBase` throws.
+  evidence: removing either catch leaves every current test green; the test harness has no failing-repository fake yet.

@@ -4,3 +4,6 @@
 - source_spec: `_bmad-output/specs/spec-pencil-palette/stories/1-scaffold-android-app-adaptive-shell-theme.md`
   summary: Set up a release signing config and remove the template TODOs in `android/app/build.gradle.kts` before any release build.
   evidence: release buildType is signed with the debug key (`signingConfigs.getByName("debug")`), template default.
+- source_spec: `_bmad-output/specs/spec-pencil-palette/stories/2-color-system-data-model-and-repository.md`
+  summary: Test that `ColorSystemRepository` ignores `assets/systems/<sub>/*.json` and that `listSystems()` returns systems in sorted path order, once the system picker (story 3) depends on it.
+  evidence: removing the subdirectory clause or the `..sort()` leaves every current test green.

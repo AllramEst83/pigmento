@@ -8,6 +8,16 @@
 4. **Match:** nearest pencil by CIEDE2000 within the active palette. Keep the top 3 candidates.
 5. **Show:** the photo with a marker where each colour sits, plus a swatch strip. Each swatch shows the photo colour on top, the pencil below, the code and name, and the Delta E grade (Great / Close / Far).
 
+## Match grades (CIEDE2000, tunable constants)
+
+| Grade | ΔE00 |
+| --- | --- |
+| Great | ≤ 5 |
+| Close | > 5 and ≤ 10 |
+| Far | > 10 |
+
+Calibration basis (80 box, random sRGB → nearest pencil): p25 5.5, p50 8.1, p75 10.9, p90 14.0.
+
 ## Controls
 
 - Colour count: slider from 3 to 12.

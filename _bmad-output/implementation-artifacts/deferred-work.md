@@ -10,3 +10,6 @@
 - source_spec: `_bmad-output/specs/spec-pencil-palette/stories/3-onboarding-and-my-pencils-collection.md`
   summary: Test the "Could not save" snackbar paths in onboarding `_finish` and Settings `_save` with a fake collection repository whose `setBase` throws.
   evidence: removing either catch leaves every current test green; the test harness has no failing-repository fake yet.
+- source_spec: `_bmad-output/specs/spec-pencil-palette/stories/5-matcher-harmony-engine-debug-screen.md`
+  summary: Hide or remove the "Debug: colour match" Settings row (and `/debug/match` route) before release.
+  evidence: human decision in story 5: visible in all builds for v1 so it can be tried on a phone, to be removed before release.

@@ -6,16 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/wheel/hue_family.dart';
 import '../../core/wheel/wheel_layout.dart';
 import '../pencils/pencil_tile.dart' show colorFromHex;
+import 'wheel_geometry.dart';
 
-/// Space kept free at the top of the wheel for the fixed pointer, and around
-/// the rest of the rim so the wheel stays round.
-const double wheelPointerInset = 14;
-
-/// Largest outer dot, as a fraction of the drawn wheel radius.
-const double maxOuterDot = 0.09;
-
-/// Largest neutral dot, as a fraction of the drawn wheel radius.
-const double maxNeutralDot = 0.075;
+export 'wheel_geometry.dart' show wheelPointerInset, maxOuterDot, maxNeutralDot;
 
 /// Opacity of dimmed dots.
 const double dimmedOpacity = 0.28;
@@ -121,13 +114,14 @@ class WheelPainter extends CustomPainter {
   ui.Picture _record(Size size) {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
-    final centre = size.center(Offset.zero);
-    final r = size.shortestSide / 2 - wheelPointerInset;
-    if (r > 0) _draw(canvas, centre, r);
+    final geometry = WheelGeometry(layout, size);
+    if (geometry.radius > 0) _draw(canvas, geometry);
     return recorder.endRecording();
   }
 
-  void _draw(Canvas canvas, Offset centre, double r) {
+  void _draw(Canvas canvas, WheelGeometry geometry) {
+    final centre = geometry.centre;
+    final r = geometry.radius;
     canvas.drawCircle(centre, r, Paint()..color = style.disc);
 
     // Sector tints over the outer ring band.
@@ -151,36 +145,20 @@ class WheelPainter extends CustomPainter {
     }
 
     // Neutral disc.
-    final neutralR = neutralRingRadius * r;
-    final neutralDot = _dotSize(
-      neutralR,
-      layout.neutrals.length,
-      r,
-      maxNeutralDot,
-    );
     canvas.drawCircle(
       centre,
-      neutralR + neutralDot / 2 + 4,
+      geometry.neutralRadius + geometry.neutralDotDiameter / 2 + 4,
       Paint()..color = style.neutralDisc,
     );
-    for (final slot in layout.neutrals) {
-      _drawDot(canvas, _at(centre, slot.angle, neutralR), neutralDot, slot);
+    for (var i = 0; i < layout.neutrals.length; i++) {
+      final dot = geometry.neutralDot(i);
+      _drawDot(canvas, dot.centre, dot.diameter, dot.slot);
     }
 
-    final n = layout.outer.length;
-    for (final slot in layout.outer) {
-      final distance = slot.radius * r;
-      final dot = _dotSize(distance, n, r, maxOuterDot);
-      final at = _at(centre, slot.angle, distance - dot / 2);
-      _drawDot(canvas, at, dot, slot);
+    for (var i = 0; i < layout.outer.length; i++) {
+      final dot = geometry.outerDot(i);
+      _drawDot(canvas, dot.centre, dot.diameter, dot.slot);
     }
-  }
-
-  /// About the slot's arc at [distance], capped at [cap] of the radius.
-  static double _dotSize(double distance, int count, double r, double cap) {
-    if (count == 0) return 0;
-    final arc = 2 * math.pi * distance / count;
-    return math.min(arc * 0.9, cap * r);
   }
 
   void _drawDot(Canvas canvas, Offset at, double diameter, WheelSlot slot) {
@@ -221,12 +199,6 @@ class WheelPainter extends CustomPainter {
     for (var i = 0; i < dashes; i++) {
       canvas.drawArc(rect, i * sweep, sweep / 2, false, paint);
     }
-  }
-
-  /// The point [distance] from [centre] at [degrees] clockwise from 12.
-  static Offset _at(Offset centre, double degrees, double distance) {
-    final a = _rad(degrees - 90);
-    return centre + Offset(math.cos(a), math.sin(a)) * distance;
   }
 
   static double _rad(double degrees) => degrees * math.pi / 180;

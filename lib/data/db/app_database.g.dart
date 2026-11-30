@@ -40,8 +40,28 @@ class $AppSettingsTable extends AppSettings
         requiredDuringInsert: false,
         defaultValue: Constant(WheelModel.ryb.name),
       ).withConverter<WheelModel>($AppSettingsTable.$converterwheelModel);
+  static const VerificationMeta _hapticsEnabledMeta = const VerificationMeta(
+    'hapticsEnabled',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, activeSystemId, wheelModel];
+  late final GeneratedColumn<bool> hapticsEnabled = GeneratedColumn<bool>(
+    'haptics_enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("haptics_enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    activeSystemId,
+    wheelModel,
+    hapticsEnabled,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -63,6 +83,15 @@ class $AppSettingsTable extends AppSettings
         activeSystemId.isAcceptableOrUnknown(
           data['active_system_id']!,
           _activeSystemIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('haptics_enabled')) {
+      context.handle(
+        _hapticsEnabledMeta,
+        hapticsEnabled.isAcceptableOrUnknown(
+          data['haptics_enabled']!,
+          _hapticsEnabledMeta,
         ),
       );
     }
@@ -89,6 +118,10 @@ class $AppSettingsTable extends AppSettings
           data['${effectivePrefix}wheel_model'],
         )!,
       ),
+      hapticsEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}haptics_enabled'],
+      )!,
     );
   }
 
@@ -109,10 +142,14 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
 
   /// The hue wheel the colour wheel and harmonies use. Added in v2.
   final WheelModel wheelModel;
+
+  /// Whether the wheel plays haptic ticks. Added in v3.
+  final bool hapticsEnabled;
   const AppSettingsRow({
     required this.id,
     this.activeSystemId,
     required this.wheelModel,
+    required this.hapticsEnabled,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -126,6 +163,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
         $AppSettingsTable.$converterwheelModel.toSql(wheelModel),
       );
     }
+    map['haptics_enabled'] = Variable<bool>(hapticsEnabled);
     return map;
   }
 
@@ -136,6 +174,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           ? const Value.absent()
           : Value(activeSystemId),
       wheelModel: Value(wheelModel),
+      hapticsEnabled: Value(hapticsEnabled),
     );
   }
 
@@ -150,6 +189,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       wheelModel: $AppSettingsTable.$converterwheelModel.fromJson(
         serializer.fromJson<String>(json['wheelModel']),
       ),
+      hapticsEnabled: serializer.fromJson<bool>(json['hapticsEnabled']),
     );
   }
   @override
@@ -161,6 +201,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       'wheelModel': serializer.toJson<String>(
         $AppSettingsTable.$converterwheelModel.toJson(wheelModel),
       ),
+      'hapticsEnabled': serializer.toJson<bool>(hapticsEnabled),
     };
   }
 
@@ -168,12 +209,14 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     int? id,
     Value<String?> activeSystemId = const Value.absent(),
     WheelModel? wheelModel,
+    bool? hapticsEnabled,
   }) => AppSettingsRow(
     id: id ?? this.id,
     activeSystemId: activeSystemId.present
         ? activeSystemId.value
         : this.activeSystemId,
     wheelModel: wheelModel ?? this.wheelModel,
+    hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
   );
   AppSettingsRow copyWithCompanion(AppSettingsCompanion data) {
     return AppSettingsRow(
@@ -184,6 +227,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       wheelModel: data.wheelModel.present
           ? data.wheelModel.value
           : this.wheelModel,
+      hapticsEnabled: data.hapticsEnabled.present
+          ? data.hapticsEnabled.value
+          : this.hapticsEnabled,
     );
   }
 
@@ -192,45 +238,53 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     return (StringBuffer('AppSettingsRow(')
           ..write('id: $id, ')
           ..write('activeSystemId: $activeSystemId, ')
-          ..write('wheelModel: $wheelModel')
+          ..write('wheelModel: $wheelModel, ')
+          ..write('hapticsEnabled: $hapticsEnabled')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, activeSystemId, wheelModel);
+  int get hashCode =>
+      Object.hash(id, activeSystemId, wheelModel, hapticsEnabled);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is AppSettingsRow &&
           other.id == this.id &&
           other.activeSystemId == this.activeSystemId &&
-          other.wheelModel == this.wheelModel);
+          other.wheelModel == this.wheelModel &&
+          other.hapticsEnabled == this.hapticsEnabled);
 }
 
 class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
   final Value<int> id;
   final Value<String?> activeSystemId;
   final Value<WheelModel> wheelModel;
+  final Value<bool> hapticsEnabled;
   const AppSettingsCompanion({
     this.id = const Value.absent(),
     this.activeSystemId = const Value.absent(),
     this.wheelModel = const Value.absent(),
+    this.hapticsEnabled = const Value.absent(),
   });
   AppSettingsCompanion.insert({
     this.id = const Value.absent(),
     this.activeSystemId = const Value.absent(),
     this.wheelModel = const Value.absent(),
+    this.hapticsEnabled = const Value.absent(),
   });
   static Insertable<AppSettingsRow> custom({
     Expression<int>? id,
     Expression<String>? activeSystemId,
     Expression<String>? wheelModel,
+    Expression<bool>? hapticsEnabled,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (activeSystemId != null) 'active_system_id': activeSystemId,
       if (wheelModel != null) 'wheel_model': wheelModel,
+      if (hapticsEnabled != null) 'haptics_enabled': hapticsEnabled,
     });
   }
 
@@ -238,11 +292,13 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
     Value<int>? id,
     Value<String?>? activeSystemId,
     Value<WheelModel>? wheelModel,
+    Value<bool>? hapticsEnabled,
   }) {
     return AppSettingsCompanion(
       id: id ?? this.id,
       activeSystemId: activeSystemId ?? this.activeSystemId,
       wheelModel: wheelModel ?? this.wheelModel,
+      hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
     );
   }
 
@@ -260,6 +316,9 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
         $AppSettingsTable.$converterwheelModel.toSql(wheelModel.value),
       );
     }
+    if (hapticsEnabled.present) {
+      map['haptics_enabled'] = Variable<bool>(hapticsEnabled.value);
+    }
     return map;
   }
 
@@ -268,7 +327,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
     return (StringBuffer('AppSettingsCompanion(')
           ..write('id: $id, ')
           ..write('activeSystemId: $activeSystemId, ')
-          ..write('wheelModel: $wheelModel')
+          ..write('wheelModel: $wheelModel, ')
+          ..write('hapticsEnabled: $hapticsEnabled')
           ..write(')'))
         .toString();
   }
@@ -1107,12 +1167,14 @@ typedef $$AppSettingsTableCreateCompanionBuilder =
       Value<int> id,
       Value<String?> activeSystemId,
       Value<WheelModel> wheelModel,
+      Value<bool> hapticsEnabled,
     });
 typedef $$AppSettingsTableUpdateCompanionBuilder =
     AppSettingsCompanion Function({
       Value<int> id,
       Value<String?> activeSystemId,
       Value<WheelModel> wheelModel,
+      Value<bool> hapticsEnabled,
     });
 
 class $$AppSettingsTableFilterComposer
@@ -1139,6 +1201,11 @@ class $$AppSettingsTableFilterComposer
     column: $table.wheelModel,
     builder: (column) => ColumnWithTypeConverterFilters(column),
   );
+
+  ColumnFilters<bool> get hapticsEnabled => $composableBuilder(
+    column: $table.hapticsEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$AppSettingsTableOrderingComposer
@@ -1162,6 +1229,11 @@ class $$AppSettingsTableOrderingComposer
 
   ColumnOrderings<String> get wheelModel => $composableBuilder(
     column: $table.wheelModel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get hapticsEnabled => $composableBuilder(
+    column: $table.hapticsEnabled,
     builder: (column) => ColumnOrderings(column),
   );
 }
@@ -1188,6 +1260,11 @@ class $$AppSettingsTableAnnotationComposer
         column: $table.wheelModel,
         builder: (column) => column,
       );
+
+  GeneratedColumn<bool> get hapticsEnabled => $composableBuilder(
+    column: $table.hapticsEnabled,
+    builder: (column) => column,
+  );
 }
 
 class $$AppSettingsTableTableManager
@@ -1224,20 +1301,24 @@ class $$AppSettingsTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String?> activeSystemId = const Value.absent(),
                 Value<WheelModel> wheelModel = const Value.absent(),
+                Value<bool> hapticsEnabled = const Value.absent(),
               }) => AppSettingsCompanion(
                 id: id,
                 activeSystemId: activeSystemId,
                 wheelModel: wheelModel,
+                hapticsEnabled: hapticsEnabled,
               ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
                 Value<String?> activeSystemId = const Value.absent(),
                 Value<WheelModel> wheelModel = const Value.absent(),
+                Value<bool> hapticsEnabled = const Value.absent(),
               }) => AppSettingsCompanion.insert(
                 id: id,
                 activeSystemId: activeSystemId,
                 wheelModel: wheelModel,
+                hapticsEnabled: hapticsEnabled,
               ),
           withReferenceMapper: (p0) => p0
               .map(

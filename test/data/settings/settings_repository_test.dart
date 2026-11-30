@@ -11,6 +11,15 @@ import 'package:pigmento/data/settings/settings_repository.dart';
 
 import '../../helpers/collection_harness.dart';
 
+/// The schema as shipped at version 2: v1 plus the wheel model.
+final _v2Schema = [
+  'CREATE TABLE "app_settings" ("id" INTEGER NOT NULL DEFAULT 1, '
+      '"active_system_id" TEXT NULL, '
+      '"wheel_model" TEXT NOT NULL DEFAULT \'ryb\', '
+      'PRIMARY KEY ("id"), CHECK (id = 1))',
+  ..._v1Schema.skip(1),
+];
+
 /// The schema as shipped at version 1.
 const _v1Schema = [
   'CREATE TABLE "app_settings" ("id" INTEGER NOT NULL DEFAULT 1, '
@@ -26,9 +35,9 @@ const _v1Schema = [
 ];
 
 void main() {
-  test('schema version is 2', () async {
+  test('schema version is 3', () async {
     final db = memoryDatabase();
-    expect(db.schemaVersion, 2);
+    expect(db.schemaVersion, 3);
     await db.close();
   });
 
@@ -71,6 +80,39 @@ void main() {
     await db.close();
   });
 
+  test('haptics default on with no settings row', () async {
+    final db = memoryDatabase();
+    final repo = SettingsRepository(db);
+    expect(await repo.hapticsEnabled(), isTrue);
+    expect(await repo.watchHapticsEnabled().first, isTrue);
+    await db.close();
+  });
+
+  test('persists haptics without touching other settings', () async {
+    final db = memoryDatabase();
+    final settings = SettingsRepository(db);
+    final collections = CollectionRepository(db, testSystems());
+    await collections.setBase(supracolorId, 'box-80');
+    await settings.setWheelModel(WheelModel.oklch);
+
+    await settings.setHapticsEnabled(false);
+    expect(await settings.hapticsEnabled(), isFalse);
+    expect(await settings.wheelModel(), WheelModel.oklch);
+    expect(await collections.activeSystemId(), supracolorId);
+
+    await settings.setWheelModel(WheelModel.ryb);
+    expect(await settings.hapticsEnabled(), isFalse);
+
+    final seen = <bool>[];
+    final sub = settings.watchHapticsEnabled().listen(seen.add);
+    await pumpEventQueue();
+    await settings.setHapticsEnabled(true);
+    await pumpEventQueue();
+    await sub.cancel();
+    expect(seen, [false, true]);
+    await db.close();
+  });
+
   test('watch emits changes', () async {
     final db = memoryDatabase();
     final settings = SettingsRepository(db);
@@ -105,7 +147,50 @@ void main() {
       await db.close();
     });
 
-    test('v1 database migrates to v2 with RYB; collection untouched', () async {
+    test('haptics survive a restart', () async {
+      var db = AppDatabase(NativeDatabase(file));
+      await SettingsRepository(db).setHapticsEnabled(false);
+      await db.close();
+
+      db = AppDatabase(NativeDatabase(file));
+      expect(await SettingsRepository(db).hapticsEnabled(), isFalse);
+      await db.close();
+    });
+
+    test('v2 database migrates to v3 with haptics on; settings kept', () async {
+      final v2 = NativeDatabase(
+        file,
+        setup: (raw) {
+          for (final sql in _v2Schema) {
+            raw.execute(sql);
+          }
+          raw.execute(
+            "INSERT INTO app_settings (id, active_system_id, wheel_model) "
+            "VALUES (1, '$supracolorId', 'oklch')",
+          );
+          raw.execute(
+            "INSERT INTO collections (system_id, base_set_id) "
+            "VALUES ('$supracolorId', 'box-40')",
+          );
+          raw.execute('PRAGMA user_version = 2');
+        },
+      );
+      await v2.ensureOpen(_NoMigrationUser(2));
+      await v2.close();
+
+      final db = AppDatabase(NativeDatabase(file));
+      final settings = SettingsRepository(db);
+      expect(await settings.hapticsEnabled(), isTrue);
+      expect(await settings.wheelModel(), WheelModel.oklch);
+      final collections = CollectionRepository(db, testSystems());
+      expect(await collections.activeSystemId(), supracolorId);
+      expect((await collections.collection(supracolorId))!.baseSetId, 'box-40');
+      final version = await db.customSelect('PRAGMA user_version').getSingle();
+      expect(version.data.values.single, 3);
+      await db.close();
+    });
+
+    test('v1 database migrates to v3 with RYB; collection untouched', () async {
       final v1 = NativeDatabase(
         file,
         setup: (raw) {
@@ -129,7 +214,7 @@ void main() {
       );
       // Opening once with the raw setup writes the v1 file; close the
       // executor without letting drift migrate it.
-      await v1.ensureOpen(_NoMigrationUser());
+      await v1.ensureOpen(_NoMigrationUser(1));
       await v1.close();
 
       final db = AppDatabase(NativeDatabase(file));
@@ -141,7 +226,8 @@ void main() {
       expect(collection.removed, ['001']);
       expect(collection.added, isEmpty);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.data.values.single, 2);
+      expect(version.data.values.single, 3);
+      expect(await SettingsRepository(db).hapticsEnabled(), isTrue);
       await db.close();
     });
   });
@@ -149,8 +235,10 @@ void main() {
 
 /// Opens an executor without running drift migrations.
 class _NoMigrationUser implements QueryExecutorUser {
+  _NoMigrationUser(this.schemaVersion);
+
   @override
-  int get schemaVersion => 1;
+  final int schemaVersion;
 
   @override
   Future<void> beforeOpen(

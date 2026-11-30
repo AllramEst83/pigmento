@@ -3,11 +3,23 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:flutter/gestures.dart' show DragStartBehavior;
+import 'package:flutter/semantics.dart' show SemanticsService;
+import 'package:flutter/services.dart'
+    show KeyDownEvent, KeyRepeatEvent, LogicalKeyboardKey;
+
+import '../../core/harmony/harmony_engine.dart' show HarmonyResult, HarmonyType;
+import '../../core/model/color_system.dart';
 import '../../core/wheel/wheel_layout.dart';
+import '../../data/settings/settings_repository.dart';
 import '../pencils/collection_providers.dart';
+import 'harmony_overlay_painter.dart';
 import 'wheel_centre.dart';
 import 'wheel_controller.dart';
+import 'wheel_geometry.dart';
+import 'wheel_haptics.dart';
 import 'wheel_painter.dart';
+import 'wheel_spin.dart';
 
 /// User-facing label of a grouping chip.
 String groupingLabel(WheelGrouping grouping) => switch (grouping) {
@@ -16,6 +28,18 @@ String groupingLabel(WheelGrouping grouping) => switch (grouping) {
   WheelGrouping.byBox => 'By box',
   WheelGrouping.penOrder => 'Pen order',
   WheelGrouping.ownedMissing => 'Owned/missing',
+};
+
+/// User-facing label of a harmony chip; null is None.
+String harmonyLabel(HarmonyType? type) => switch (type) {
+  null => 'None',
+  HarmonyType.complementary => 'Complementary',
+  HarmonyType.analogous => 'Analogous',
+  HarmonyType.splitComplementary => 'Split',
+  HarmonyType.triadic => 'Triadic',
+  HarmonyType.tetradic => 'Tetradic',
+  HarmonyType.square => 'Square',
+  HarmonyType.monochromatic => 'Mono',
 };
 
 /// The Wheel tab (home): the owned pencils as a colour wheel with a fixed
@@ -61,36 +85,260 @@ class _WheelView extends StatelessWidget {
                 child: SizedBox.square(
                   key: const ValueKey('wheel-square'),
                   dimension: side,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Positioned.fill(
-                        child: _Rotating(
-                          child: Semantics(
-                            label:
-                                'Colour wheel, ${layout.outer.length} '
-                                'colourful and ${layout.neutrals.length} '
-                                'neutral pencils',
-                            child: RepaintBoundary(
-                              child: WheelLayer(layout: layout),
+                  child: WheelInteraction(
+                    layout: layout,
+                    side: side,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Positioned.fill(
+                          child: _Rotating(
+                            child: Stack(
+                              children: [
+                                Positioned.fill(
+                                  child: RepaintBoundary(
+                                    child: WheelLayer(layout: layout),
+                                  ),
+                                ),
+                                Positioned.fill(
+                                  child: RepaintBoundary(
+                                    child: HarmonyOverlay(layout: layout),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                      ),
-                      const Positioned.fill(
-                        child: IgnorePointer(
-                          child: CustomPaint(painter: _PointerPainter()),
+                        const Positioned.fill(
+                          child: IgnorePointer(
+                            child: CustomPaint(painter: _PointerPainter()),
+                          ),
                         ),
-                      ),
-                      WheelCentre(diameter: centre),
-                    ],
+                        WheelCentre(diameter: centre),
+                      ],
+                    ),
                   ),
                 ),
               );
             },
           ),
         ),
+        const _LowChromaLine(),
       ],
+    );
+  }
+}
+
+/// The announcement made when the wheel settles on [item].
+String wheelAnnouncement(ColorItem item) => '${item.code} ${item.name}';
+
+/// Goes false when the provider container is disposed.
+final _containerAliveProvider = Provider<ValueNotifier<bool>>((ref) {
+  final alive = ValueNotifier(true);
+  ref.onDispose(() => alive.value = false);
+  return alive;
+});
+
+/// Gestures, keys, buttons and semantics that turn the wheel.
+class WheelInteraction extends ConsumerStatefulWidget {
+  const WheelInteraction({
+    super.key,
+    required this.layout,
+    required this.side,
+    required this.child,
+  });
+
+  final WheelLayout layout;
+  final double side;
+  final Widget child;
+
+  @override
+  ConsumerState<WheelInteraction> createState() => _WheelInteractionState();
+}
+
+class _WheelInteractionState extends ConsumerState<WheelInteraction>
+    with SingleTickerProviderStateMixin {
+  late final WheelSpin _spin;
+  final FocusNode _focus = FocusNode(debugLabel: 'wheel');
+  bool _focused = false;
+
+  /// Held so the spin can still reset the providers while disposing.
+  late final ProviderContainer _container;
+
+  @override
+  void initState() {
+    super.initState();
+    _container = ProviderScope.containerOf(context, listen: false);
+    final c = _container;
+    final alive = c.read(_containerAliveProvider);
+    _spin = WheelSpin(
+      vsync: this,
+      readLayout: () => c.read(wheelLayoutProvider).value,
+      readRotation: () => c.read(wheelRotationProvider),
+      writeRotation: (d) => c.read(wheelRotationProvider.notifier).set(d),
+      setMoving: (m) => c.read(wheelMovingProvider.notifier).set(m),
+      haptics: () =>
+          (c.read(hapticsEnabledProvider).value ??
+              SettingsRepository.defaultHapticsEnabled)
+          ? c.read(wheelHapticsProvider)
+          : null,
+      reduceMotion: () =>
+          mounted && MediaQuery.maybeDisableAnimationsOf(context) == true,
+      alive: () => alive.value,
+      onSettled: (slot) {
+        // Settling on an outer pencil always ends a neutral selection, even
+        // when the angle did not change.
+        c.read(wheelNeutralSelectionProvider.notifier).clear();
+        _announce(slot.item);
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    // Leaves the wheel on a stop and not moving if torn down mid-motion.
+    _spin.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  WheelGeometry get _geometry =>
+      WheelGeometry(widget.layout, Size.square(widget.side));
+
+  void _announce(ColorItem item) {
+    if (!mounted) return;
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      wheelAnnouncement(item),
+      Directionality.of(context),
+    );
+  }
+
+  void _onTapUp(TapUpDetails details) {
+    _focus.requestFocus();
+    final dot = _geometry.hitTest(
+      details.localPosition,
+      ref.read(wheelRotationProvider),
+    );
+    if (dot == null) {
+      _spin.snapToNearest();
+      return;
+    }
+    if (dot.outer) {
+      _spin.animateToIndex(widget.layout.outer.indexOf(dot.slot));
+      return;
+    }
+    _spin.snapToNearest(jump: true, silent: true);
+    ref.read(wheelNeutralSelectionProvider.notifier).select(dot.slot);
+    _announce(dot.slot.item);
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
+      _spin.next();
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
+      _spin.previous();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // A layout change stops any motion; the rotation provider then keeps
+    // the selection on the same pencil.
+    ref.listen(wheelLayoutProvider, (_, _) => _spin.layoutChanged());
+    ref.watch(hapticsEnabledProvider);
+    final selection = ref.watch(wheelSelectionProvider);
+    final layout = widget.layout;
+    final canTurn = layout.outer.isNotEmpty;
+    final pointer = ref.watch(
+      wheelRotationProvider.select(layout.selectedIndex),
+    );
+    String? valueAt(int by) {
+      if (pointer == null) return null;
+      final n = layout.outer.length;
+      return wheelAnnouncement(layout.outer[(pointer + by) % n].item);
+    }
+
+    return Semantics(
+      key: const ValueKey('wheel-semantics'),
+      container: true,
+      label:
+          'Colour wheel, ${layout.outer.length} colourful and '
+          '${layout.neutrals.length} neutral pencils',
+      value: selection == null ? null : wheelAnnouncement(selection.item),
+      increasedValue: canTurn ? valueAt(1) : null,
+      decreasedValue: canTurn ? valueAt(-1) : null,
+      onIncrease: canTurn ? _spin.next : null,
+      onDecrease: canTurn ? _spin.previous : null,
+      child: Focus(
+        focusNode: _focus,
+        onKeyEvent: _onKey,
+        onFocusChange: (f) => setState(() => _focused = f),
+        child: Stack(
+          children: [
+            if (_focused)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    key: const ValueKey('wheel-focus-ring'),
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.primary,
+                        width: 3,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
+            Positioned.fill(
+              child: GestureDetector(
+                key: const ValueKey('wheel-gestures'),
+                behavior: HitTestBehavior.opaque,
+                dragStartBehavior: DragStartBehavior.down,
+                onPanDown: (_) => _spin.touchDown(),
+                onPanStart: (d) => _spin.dragStart(d.localPosition, _geometry),
+                onPanUpdate: (d) =>
+                    _spin.dragUpdate(d.localPosition, _geometry),
+                onPanEnd: (d) =>
+                    _spin.dragEnd(d.velocity.pixelsPerSecond, _geometry),
+                onPanCancel: _spin.touchCancel,
+                onTapUp: _onTapUp,
+                child: widget.child,
+              ),
+            ),
+            if (canTurn) ...[
+              Positioned(
+                left: 0,
+                bottom: 0,
+                child: IconButton(
+                  key: const ValueKey('wheel-previous'),
+                  tooltip: 'Previous pencil',
+                  icon: const Icon(Icons.chevron_left),
+                  onPressed: _spin.previous,
+                ),
+              ),
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: IconButton(
+                  key: const ValueKey('wheel-next'),
+                  tooltip: 'Next pencil',
+                  icon: const Icon(Icons.chevron_right),
+                  onPressed: _spin.next,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
@@ -108,6 +356,84 @@ class _Rotating extends ConsumerWidget {
     return Transform.rotate(angle: degrees * math.pi / 180, child: child);
   }
 }
+
+/// The harmony overlay. Rebuilt only when the harmony result changes, which
+/// never happens mid-motion.
+class HarmonyOverlay extends ConsumerWidget {
+  const HarmonyOverlay({super.key, required this.layout});
+
+  final WheelLayout layout;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final result = ref.watch(wheelHarmonyProvider);
+    final base = ref.watch(wheelHarmonyBaseProvider);
+    if (result == null || base == null) return const SizedBox.expand();
+    return Semantics(
+      container: true,
+      label: harmonySemanticsLabel(result, base.item),
+      child: CustomPaint(
+        painter: HarmonyOverlayPainter(
+          result: result,
+          baseCode: base.item.code,
+          layout: layout,
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
+        size: Size.infinite,
+      ),
+    );
+  }
+}
+
+/// What the overlay shows, for screen readers: the harmony and its
+/// pencils, flagging slots with no close pencil.
+String harmonySemanticsLabel(HarmonyResult result, ColorItem base) {
+  final parts = [
+    '${base.code} ${base.name}',
+    for (final s in result.slots)
+      if (s.candidate case final c?)
+        '${c.item.code} ${c.item.name}'
+            '${s.noClosePencil ? ', no close pencil' : ''}',
+  ];
+  return '${harmonyLabel(result.type)} harmony: ${parts.join('; ')}';
+}
+
+/// The low-chroma warning under the wheel. Always takes its line, so the
+/// wheel does not resize when it appears.
+class _LowChromaLine extends ConsumerWidget {
+  const _LowChromaLine();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final warn = ref.watch(wheelHarmonyProvider)?.lowChromaWarning ?? false;
+    return SizedBox(
+      height: 40,
+      child: Center(
+        child: warn
+            ? Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    lowChromaWarningText,
+                    key: const ValueKey('low-chroma-warning'),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              )
+            : null,
+      ),
+    );
+  }
+}
+
+/// Shown when the harmony base is near-neutral.
+const lowChromaWarningText =
+    'This pencil is nearly neutral, so hue harmonies are unreliable. '
+    'Try a value-based scheme.';
 
 /// The cached wheel picture. Keeps one [WheelPainter] per layout and theme,
 /// so the picture is only re-recorded when either changes.
@@ -184,6 +510,7 @@ class WheelControls extends ConsumerWidget {
     final ringMode = ref.watch(wheelRingModeProvider);
     final system = ref.watch(activeSystemProvider).value;
     final box = ref.watch(effectiveWheelBoxProvider);
+    final harmonyType = ref.watch(wheelHarmonyTypeProvider);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -214,6 +541,18 @@ class WheelControls extends ConsumerWidget {
                 ),
             ],
           ),
+        _ChipRow(
+          children: [
+            for (final t in <HarmonyType?>[null, ...HarmonyType.values])
+              ChoiceChip(
+                key: ValueKey('harmony-${t?.name ?? 'none'}'),
+                label: Text(harmonyLabel(t)),
+                selected: t == harmonyType,
+                onSelected: (_) =>
+                    ref.read(wheelHarmonyTypeProvider.notifier).set(t),
+              ),
+          ],
+        ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: SegmentedButton<RingMode>(

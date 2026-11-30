@@ -37,6 +37,29 @@ class SettingsRepository {
           wheelModel: Value(model),
         ),
       );
+
+  /// Whether haptics play before the user changes the setting.
+  static const defaultHapticsEnabled = true;
+
+  /// The stored haptics flag, or [defaultHapticsEnabled] when none is stored.
+  Stream<bool> watchHapticsEnabled() => _settingsQuery()
+      .watchSingleOrNull()
+      .map((row) => row?.hapticsEnabled ?? defaultHapticsEnabled)
+      .distinct();
+
+  Future<bool> hapticsEnabled() async =>
+      (await _settingsQuery().getSingleOrNull())?.hapticsEnabled ??
+      defaultHapticsEnabled;
+
+  /// Stores [enabled], leaving every other setting untouched.
+  Future<void> setHapticsEnabled(bool enabled) => _db
+      .into(_db.appSettings)
+      .insertOnConflictUpdate(
+        AppSettingsCompanion(
+          id: const Value(_settingsId),
+          hapticsEnabled: Value(enabled),
+        ),
+      );
 }
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(
@@ -46,4 +69,9 @@ final settingsRepositoryProvider = Provider<SettingsRepository>(
 /// The persisted wheel model (Painter's RYB by default).
 final wheelModelProvider = StreamProvider<WheelModel>(
   (ref) => ref.watch(settingsRepositoryProvider).watchWheelModel(),
+);
+
+/// The persisted haptics flag (on by default).
+final hapticsEnabledProvider = StreamProvider<bool>(
+  (ref) => ref.watch(settingsRepositoryProvider).watchHapticsEnabled(),
 );

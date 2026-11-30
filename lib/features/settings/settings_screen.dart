@@ -28,6 +28,7 @@ class SettingsScreen extends ConsumerWidget {
         .firstOrNull
         ?.label;
     final wheelModel = ref.watch(wheelModelProvider).value;
+    final haptics = ref.watch(hapticsEnabledProvider).value;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -68,6 +69,16 @@ class SettingsScreen extends ConsumerWidget {
                 ? null
                 : () => _changeWheelModel(context, ref, wheelModel),
           ),
+          SwitchListTile(
+            key: const ValueKey('haptics-switch'),
+            secondary: const Icon(Icons.vibration),
+            title: const Text('Haptics'),
+            subtitle: const Text('Ticks as the wheel turns'),
+            value: haptics ?? SettingsRepository.defaultHapticsEnabled,
+            onChanged: haptics == null
+                ? null
+                : (on) => _setHaptics(context, ref, on),
+          ),
           // Visible in all builds for v1; remove before release.
           ListTile(
             leading: const Icon(Icons.bug_report_outlined),
@@ -77,6 +88,20 @@ class SettingsScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _setHaptics(
+    BuildContext context,
+    WidgetRef ref,
+    bool enabled,
+  ) async {
+    try {
+      await ref.read(settingsRepositoryProvider).setHapticsEnabled(enabled);
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Could not save: $e')));
+    }
   }
 
   Future<void> _changeWheelModel(

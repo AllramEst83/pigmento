@@ -18,6 +18,10 @@ class AppSettings extends Table {
   TextColumn get wheelModel =>
       textEnum<WheelModel>().withDefault(Constant(WheelModel.ryb.name))();
 
+  /// Whether the wheel plays haptic ticks. Added in v3.
+  BoolColumn get hapticsEnabled =>
+      boolean().withDefault(const Constant(true))();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 
@@ -74,13 +78,16 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'pigmento'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (m, from, to) async {
       if (from < 2) {
         await m.addColumn(appSettings, appSettings.wheelModel);
+      }
+      if (from < 3) {
+        await m.addColumn(appSettings, appSettings.hapticsEnabled);
       }
     },
   );

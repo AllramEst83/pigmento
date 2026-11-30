@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pigmento/core/harmony/harmony_engine.dart' show HarmonyType;
 import 'package:pigmento/core/wheel/wheel_layout.dart';
 import 'package:pigmento/features/wheel/wheel_controller.dart';
 
@@ -31,5 +32,22 @@ void main() {
         );
       });
     }
+    testWidgets('80 box, $name ${width.toInt()}×${height.toInt()}, '
+        'Triadic overlay', (tester) async {
+      final c = await pumpWheel(
+        tester,
+        memoryDatabase(),
+        width: width,
+        height: height,
+      );
+      final layout = c.read(wheelLayoutProvider).value!;
+      c.read(wheelRotationProvider.notifier).set(layout.rotationFor(10));
+      c.read(wheelHarmonyTypeProvider.notifier).set(HarmonyType.triadic);
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('wheel_${name}_triadic.png'),
+      );
+    });
   }
 }

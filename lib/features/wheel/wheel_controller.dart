@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/harmony/harmony_engine.dart' show WheelModel;
+import '../../core/color/color_item_color.dart';
+import '../../core/harmony/harmony_engine.dart';
+import '../../core/matching/matcher.dart';
 import '../../core/model/color_system.dart';
 import '../../core/wheel/wheel_layout.dart';
 import '../../data/settings/settings_repository.dart';
@@ -120,7 +122,8 @@ final wheelLayoutProvider = Provider<AsyncValue<WheelLayout>>((ref) {
   );
 });
 
-/// How far the wheel is turned, in degrees clockwise. Story 7 animates this.
+/// How far the wheel is turned, in degrees clockwise. The spin controller
+/// animates it; change it only through [WheelRotationNotifier.set].
 ///
 /// When the layout changes, the selection stays on the same pencil if it is
 /// still on the ring; otherwise it moves to the slot nearest the pointer.
@@ -147,9 +150,12 @@ class WheelRotationNotifier extends Notifier<double> {
     return memo.rotation = layout.rotationFor(index);
   }
 
+  /// Turns the wheel. Any actual turn ends a neutral-tap selection.
   void set(double degrees) {
     ref.read(_rotationMemoProvider).rotation = degrees;
+    if (degrees == state) return;
     state = degrees;
+    ref.read(wheelNeutralSelectionProvider.notifier).clear();
   }
 }
 
@@ -160,9 +166,101 @@ class _RotationMemo {
 
 final _rotationMemoProvider = Provider<_RotationMemo>((ref) => _RotationMemo());
 
-/// The outer slot under the pointer, or null when the ring is empty.
+/// A neutral the user tapped, selected until the wheel next turns or the
+/// layout changes.
+final wheelNeutralSelectionProvider =
+    NotifierProvider<WheelNeutralSelectionNotifier, WheelSlot?>(
+      WheelNeutralSelectionNotifier.new,
+    );
+
+class WheelNeutralSelectionNotifier extends Notifier<WheelSlot?> {
+  @override
+  WheelSlot? build() {
+    ref.watch(wheelLayoutProvider);
+    return null;
+  }
+
+  /// Selects [slot], which must be one of the current layout's neutrals.
+  void select(WheelSlot slot) => state = slot;
+
+  void clear() {
+    if (state != null) state = null;
+  }
+}
+
+/// The selection: a tapped neutral, else the outer slot under the pointer;
+/// null when there is neither.
 final wheelSelectionProvider = Provider<WheelSlot?>((ref) {
+  final neutral = ref.watch(wheelNeutralSelectionProvider);
+  if (neutral != null) return neutral;
   final layout = ref.watch(wheelLayoutProvider).value;
   if (layout == null) return null;
   return layout.selectedSlot(ref.watch(wheelRotationProvider));
+});
+
+/// True while the wheel is being dragged or animated.
+final wheelMovingProvider = NotifierProvider<WheelMovingNotifier, bool>(
+  WheelMovingNotifier.new,
+);
+
+class WheelMovingNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool moving) => state = moving;
+}
+
+/// The harmony chosen on the chip row; null means None (the default).
+final wheelHarmonyTypeProvider =
+    NotifierProvider<WheelHarmonyTypeNotifier, HarmonyType?>(
+      WheelHarmonyTypeNotifier.new,
+    );
+
+class WheelHarmonyTypeNotifier extends Notifier<HarmonyType?> {
+  @override
+  HarmonyType? build() => null;
+
+  void set(HarmonyType? type) => state = type;
+}
+
+/// The harmony base: the selection, held still while the wheel moves so the
+/// overlay never changes mid-spin.
+final wheelHarmonyBaseProvider = Provider<WheelSlot?>((ref) {
+  final memo = ref.read(_harmonyBaseMemoProvider);
+  final selection = ref.watch(wheelSelectionProvider);
+  final layout = ref.watch(wheelLayoutProvider).value;
+  if (ref.watch(wheelMovingProvider) && identical(memo.layout, layout)) {
+    return memo.slot;
+  }
+  memo.layout = layout;
+  return memo.slot = selection;
+});
+
+class _HarmonyBaseMemo {
+  WheelLayout? layout;
+  WheelSlot? slot;
+}
+
+final _harmonyBaseMemoProvider = Provider<_HarmonyBaseMemo>(
+  (ref) => _HarmonyBaseMemo(),
+);
+
+/// The chosen harmony of the base, snapped to owned pencils on the stored
+/// wheel model; null for None or when there is no base.
+final wheelHarmonyProvider = Provider<HarmonyResult?>((ref) {
+  final type = ref.watch(wheelHarmonyTypeProvider);
+  if (type == null) return null;
+  final base = ref.watch(wheelHarmonyBaseProvider);
+  if (base == null) return null;
+  final palette = ref.watch(activePaletteProvider).value;
+  if (palette == null || palette.isEmpty) return null;
+  final model =
+      ref.watch(wheelModelProvider).value ??
+      SettingsRepository.defaultWheelModel;
+  return harmony(
+    base.item.okLab.toOkLch(),
+    type,
+    Matcher(palette),
+    model: model,
+  );
 });

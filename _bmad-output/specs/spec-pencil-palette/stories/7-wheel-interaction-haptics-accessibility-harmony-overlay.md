@@ -2,7 +2,8 @@
 title: 'Wheel interaction, haptics, accessibility and harmony overlay'
 type: 'feature'
 created: '2026-11-30'
-status: 'ready-for-dev'
+status: 'done'
+baseline_commit: '5b6e16828908e7ccf34908c2d2a2a1654dcd49e0'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
@@ -105,17 +106,17 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `lib/data/db/app_database.dart` (+ generated), `settings_repository.dart`, `settings_screen.dart` -- `hapticsEnabled` with v3 migration, provider and switch
-- [ ] `lib/features/wheel/wheel_haptics.dart` -- `WheelHaptics` interface plus a platform implementation and provider; a throttle that takes a clock
-- [ ] `lib/features/wheel/wheel_spin.dart` -- spin controller: drag, friction then spring snap, `animateTo(index)` along the shortest arc, reduced motion, interrupt, stop on layout change, haptics on slot and family change and on settle
-- [ ] `lib/features/wheel/wheel_geometry.dart` -- dot centre and radius for a slot at a given size, shared by the painter, hit-testing and the overlay
-- [ ] `lib/features/wheel/wheel_controller.dart` -- neutral-tap selection (cleared on rotation), `wheelHarmonyTypeProvider` (null means None), `wheelHarmonyProvider`
-- [ ] `lib/features/wheel/harmony_overlay_painter.dart` -- lines, polygon, rings, dashed no-close-pencil marker; `shouldRepaint` only on a result change
-- [ ] `lib/features/wheel/wheel_screen.dart` -- gestures, `Focus` with arrow keys, previous/next buttons, semantics actions and announcements, harmony chip row, low-chroma line
-- [ ] `test/features/wheel_spin_test.dart` -- the drag, fling, slow-release, ticks, family, haptics-off, tap, keys, buttons, reduced-motion, interrupt and layout-change rows, using a recording `WheelHaptics`
-- [ ] `test/features/wheel_overlay_test.dart` -- overlay rows; the overlay doesn't repaint and the picture isn't re-recorded during rotation
-- [ ] `test/data/settings/settings_repository_test.dart` -- haptics default, persistence, v2→v3 migration
-- [ ] `test/goldens/` -- add phone and tablet goldens with the Triadic overlay
+- [x] `lib/data/db/app_database.dart` (+ generated), `settings_repository.dart`, `settings_screen.dart` -- `hapticsEnabled` with v3 migration, provider and switch
+- [x] `lib/features/wheel/wheel_haptics.dart` -- `WheelHaptics` interface plus a platform implementation and provider; a throttle that takes a clock
+- [x] `lib/features/wheel/wheel_spin.dart` -- spin controller: drag, friction then spring snap, `animateTo(index)` along the shortest arc, reduced motion, interrupt, stop on layout change, haptics on slot and family change and on settle
+- [x] `lib/features/wheel/wheel_geometry.dart` -- dot centre and radius for a slot at a given size, shared by the painter, hit-testing and the overlay
+- [x] `lib/features/wheel/wheel_controller.dart` -- neutral-tap selection (cleared on rotation), `wheelHarmonyTypeProvider` (null means None), `wheelHarmonyProvider`
+- [x] `lib/features/wheel/harmony_overlay_painter.dart` -- lines, polygon, rings, dashed no-close-pencil marker; `shouldRepaint` only on a result change
+- [x] `lib/features/wheel/wheel_screen.dart` -- gestures, `Focus` with arrow keys, previous/next buttons, semantics actions and announcements, harmony chip row, low-chroma line
+- [x] `test/features/wheel_spin_test.dart` -- the drag, fling, slow-release, ticks, family, haptics-off, tap, keys, buttons, reduced-motion, interrupt and layout-change rows, using a recording `WheelHaptics`
+- [x] `test/features/wheel_overlay_test.dart` -- overlay rows; the overlay doesn't repaint and the picture isn't re-recorded during rotation
+- [x] `test/data/settings/settings_repository_test.dart` -- haptics default, persistence, v2→v3 migration
+- [x] `test/goldens/` -- add phone and tablet goldens with the Triadic overlay
 
 **Acceptance Criteria:**
 - Given any fling, when the motion ends, then the rotation equals `rotationFor(i)` for some i, and the centre shows that pencil.
@@ -123,9 +124,48 @@ context:
 
 ## Implementation Notes
 
+- `WheelHaptics` has three calls (`slotTick`, `familyTick`, `settleTick`) so tests can tell a family tick from a settle tick. The platform version maps them to `selectionClick`, `lightImpact` and `lightImpact`. A family crossing plays `familyTick` in place of that slot's `slotTick`. Both go through the same 25 ms throttle. The throttle's clock is the frame timestamp.
+- To meet "never repaints during rotation", the harmony base (`wheelHarmonyBaseProvider`) stays fixed while `wheelMovingProvider` is true. The overlay rotates with the wheel during a spin and moves to the new selection once the wheel settles. Rotating straight through `WheelRotationNotifier.set()` (not a motion) updates it at once.
+- `shouldRepaint` on the overlay also compares the layout and the line colour, so the dot positions stay right after a grouping change. Neither changes during rotation.
+- → key, Next button and semantic increase bring the next slot (index + 1) under the pointer, wrapping. A quick second press counts from the running animation's target.
+- At settle the rotation is written as exactly `rotationFor(i)`, normalised. That is a whole-turn offset from the unbounded controller value, so nothing visibly jumps.
+- Touch-down stops a running animation. If the touch turns out to be a tap off every dot, the wheel snaps to the nearest stop, so it never rests between slots.
+- The previous/next buttons sit in the square's bottom corners. A fixed-height line for the low-chroma warning sits under the wheel. A harmony chip row was added. Because of these layout changes the four story 6 goldens were regenerated.
+- Settling on an outer pencil always clears a tapped neutral, even when the angle does not change. Tapping a neutral while the wheel is between stops snaps it silently, with no tick and no announcement. A drag that starts in the centre dead zone takes its first angle from the first point outside it.
+- If the wheel is disposed mid-motion, a microtask puts it on the nearest stop and clears the moving flag. This is skipped when the provider container is already gone.
+- The focused wheel shows a primary-colour ring. The overlay has a semantics label listing its pencils. The low-chroma line is a live region. `increasedValue` and `decreasedValue` are set to the next and previous pencil's announcement.
+- Announcements use `SemanticsService.sendAnnouncement` ("code name"). The wheel's `Semantics` node also carries the selection as its value.
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+| # | Layer | Finding | Verdict | Evidence | Route |
+|---|-------|---------|---------|----------|-------|
+| 1 | edge, blind | Neutral selection not cleared when tapping the outer dot already under the pointer, or next/previous on a one-slot ring | medium | `WheelRotationNotifier.set` returns early when `degrees == state`, so `clear()` is skipped while `onSettled` announces the outer pencil | patch |
+| 2 | verif-gap, edge, blind | Tapping a neutral between stops announces an unchosen outer pencil and plays a settle tick | medium | `_onTapUp` calls `snapToNearest(jump: true)` → `_settle` → `onSettled` before announcing the neutral | patch |
+| 3 | edge, blind | Dispose mid-motion leaves `wheelMovingProvider` true, freezing the harmony base | medium | `WheelSpin.dispose` only disposes the controller; `_end()` never runs | patch |
+| 4 | edge | A drag starting at the centre can jump up to 180° | medium | atan2 of a near-zero vector seeds the angle; the pan detector covers the centre swatch | patch |
+| 5 | edge, blind | `familyTick` bypasses the 25 ms throttle | low | direct correction: route it through the same throttle | patch |
+| 6 | blind | `increasedValue`/`decreasedValue` hold action labels | medium | screen readers read these fields as the resulting value | patch |
+| 7 | blind | No visible focus indicator on the keyboard-focused wheel | medium | `Focus` with no decoration; the CAP-6 keyboard requirement | patch |
+| 8 | blind | Low-chroma warning not announced; overlay invisible to screen readers | medium | plain `Text` and `CustomPaint` with no semantics | patch |
+| 9 | blind | Public test hooks on the production painter | low | direct: `@visibleForTesting` | patch |
+| 10 | verif-gap, blind | Fling test can't detect a reversed or zeroed release velocity; throttle test asserts `<= 5` | medium | the 220 px drag already passes several slots before release | patch |
+| 11 | verif-gap | Wheel harmony never tested on OKLCH | medium | all overlay tests use RYB; dropping `model:` stays green | patch |
+| 12 | verif-gap | Neutral clearing on a layout change untested | medium | removing the layout watch stays green | patch |
+| 13 | edge | Tap after a layout change but before a rebuild uses a stale index | low | the layout change and the tap would have to land in the same frame | reject |
+| 14 | edge, blind | Overlay draws duplicate rings and degenerate edges when slots share a pencil | low | cosmetic; harmony duplicate avoidance already minimises repeats | reject |
+| 15 | edge, blind | The polygon can self-intersect in non-hue groupings | low | the shape follows harmony order; in pen order the angles carry no hue meaning anyway | reject |
+| 16 | edge | Radius ≤ 0 on a square smaller than the pointer inset | low | the wheel is never that small in any layout | reject |
+| 17 | edge | `shouldRepaint` also fires on a layout or colour change | false | needed so the dots move with a re-layout; never during rotation (tested) | reject |
+| 18 | blind | Stale harmony base when a type is picked mid-motion | low | needs a chip tap during a coast with an unchanged layout; it corrects on the next settle | reject |
+| 19 | blind | A zero-length tap still ticks and announces | low | re-confirming the current pencil is acceptable feedback | reject |
+| 20 | blind | Spec deviations: base frozen during motion, off-dot tap snaps, → direction | false | a frozen base satisfies 'never repaints during rotation'; the snap applies only after interrupting a fling, keeping 'every motion ends on a stop'; → moves the selection clockwise along the ring | reject |
+| 21 | blind | Overlay drawing (dashed lines, cross) not checked pixel-level | low | covered through `OverlayPlan`, with a Triadic golden | reject |
+| 22 | blind | Raw exception text in the settings snackbar | low | same pattern as story 3 | reject |
+| 23 | blind | Matcher rebuilt and overlay repainted after every settle | low | 80–120 pencils is trivial work, and only on settle | reject |
+| 24 | blind | Unused `ref.watch(hapticsEnabledProvider)` in build | low | keeps the stream live for the lazy read; harmless | reject |
 
 ## Design Notes
 

@@ -3,9 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pigmento/app/app.dart';
 import 'package:pigmento/core/color/color_item_color.dart';
+import 'package:pigmento/core/harmony/harmony_engine.dart' show WheelModel;
 import 'package:pigmento/core/model/color_system.dart';
 import 'package:pigmento/data/collection/collection_repository.dart';
 import 'package:pigmento/data/db/app_database.dart';
+import 'package:pigmento/data/settings/settings_repository.dart';
 import 'package:pigmento/features/debug/color_match_debug_screen.dart';
 import 'package:pigmento/features/pencils/collection_providers.dart';
 import 'package:pigmento/features/settings/settings_screen.dart';
@@ -146,6 +148,28 @@ void main() {
     final ok = _tileText(tester, 'slot-0');
     expect(ok, isNot(startsWith('No close pencil')));
     expect(ok.split(' ').first, isNot(rybCode));
+  });
+
+  testWidgets('the wheel model starts from the stored setting', (tester) async {
+    await tester.runAsync(
+      () => SettingsRepository(db).setWheelModel(WheelModel.oklch),
+    );
+    await _pumpDebug(tester, db);
+    await _enter(tester, '#FF0000');
+
+    final toggle = tester.widget<SegmentedButton<WheelModel>>(
+      find.byType(SegmentedButton<WheelModel>, skipOffstage: false),
+    );
+    expect(toggle.selected, {WheelModel.oklch});
+    final ok = _tileText(tester, 'slot-0');
+
+    // The stored OKLCH complement differs from the RYB one.
+    await tester.tap(find.text("Painter's RYB"));
+    await tester.pumpAndSettle();
+    expect(
+      _tileText(tester, 'slot-0').split(' ').first,
+      isNot(ok.split(' ').first),
+    );
   });
 
   testWidgets('switching harmony type changes the slot count', (tester) async {

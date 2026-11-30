@@ -2,6 +2,8 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/harmony/harmony_engine.dart' show WheelModel;
+
 part 'app_database.g.dart';
 
 /// Single-row app settings. [id] is always 1.
@@ -11,6 +13,10 @@ class AppSettings extends Table {
 
   /// The system whose collection is active, or null before onboarding.
   TextColumn get activeSystemId => text().nullable()();
+
+  /// The hue wheel the colour wheel and harmonies use. Added in v2.
+  TextColumn get wheelModel =>
+      textEnum<WheelModel>().withDefault(Constant(WheelModel.ryb.name))();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -68,7 +74,16 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'pigmento'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(appSettings, appSettings.wheelModel);
+      }
+    },
+  );
 }
 
 final appDatabaseProvider = Provider<AppDatabase>((ref) {

@@ -3,9 +3,17 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../core/harmony/harmony_engine.dart' show WheelModel;
 import '../../core/model/color_system.dart';
 import '../../data/collection/collection_repository.dart';
+import '../../data/settings/settings_repository.dart';
 import '../pencils/collection_providers.dart';
+
+/// User-facing label of a wheel model.
+String wheelModelLabel(WheelModel model) => switch (model) {
+  WheelModel.ryb => "Painter's RYB",
+  WheelModel.oklch => 'Perceptual OKLCH',
+};
 
 /// Settings, shown full-screen above the navigation shell.
 class SettingsScreen extends ConsumerWidget {
@@ -19,6 +27,7 @@ class SettingsScreen extends ConsumerWidget {
         .where((s) => s.id == ready.collection.baseSetId)
         .firstOrNull
         ?.label;
+    final wheelModel = ref.watch(wheelModelProvider).value;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -49,6 +58,16 @@ class SettingsScreen extends ConsumerWidget {
                     ready.collection.baseSetId,
                   ),
           ),
+          ListTile(
+            leading: const Icon(Icons.palette_outlined),
+            title: const Text('Wheel model'),
+            subtitle: Text(
+              wheelModel == null ? '—' : wheelModelLabel(wheelModel),
+            ),
+            onTap: wheelModel == null
+                ? null
+                : () => _changeWheelModel(context, ref, wheelModel),
+          ),
           // Visible in all builds for v1; remove before release.
           ListTile(
             leading: const Icon(Icons.bug_report_outlined),
@@ -58,6 +77,33 @@ class SettingsScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _changeWheelModel(
+    BuildContext context,
+    WidgetRef ref,
+    WheelModel current,
+  ) async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => _PickerDialog(
+        title: 'Wheel model',
+        options: [
+          for (final m in WheelModel.values) (m.name, wheelModelLabel(m)),
+        ],
+        selected: current.name,
+      ),
+    );
+    if (name == null || name == current.name || !context.mounted) return;
+    try {
+      await ref
+          .read(settingsRepositoryProvider)
+          .setWheelModel(WheelModel.values.byName(name));
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Could not save: $e')));
+    }
   }
 
   Future<void> _changeBox(

@@ -31,7 +31,17 @@ class $AppSettingsTable extends AppSettings
     requiredDuringInsert: false,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, activeSystemId];
+  late final GeneratedColumnWithTypeConverter<WheelModel, String> wheelModel =
+      GeneratedColumn<String>(
+        'wheel_model',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(WheelModel.ryb.name),
+      ).withConverter<WheelModel>($AppSettingsTable.$converterwheelModel);
+  @override
+  List<GeneratedColumn> get $columns => [id, activeSystemId, wheelModel];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -73,6 +83,12 @@ class $AppSettingsTable extends AppSettings
         DriftSqlType.string,
         data['${effectivePrefix}active_system_id'],
       ),
+      wheelModel: $AppSettingsTable.$converterwheelModel.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}wheel_model'],
+        )!,
+      ),
     );
   }
 
@@ -80,6 +96,9 @@ class $AppSettingsTable extends AppSettings
   $AppSettingsTable createAlias(String alias) {
     return $AppSettingsTable(attachedDatabase, alias);
   }
+
+  static JsonTypeConverter2<WheelModel, String, String> $converterwheelModel =
+      const EnumNameConverter<WheelModel>(WheelModel.values);
 }
 
 class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
@@ -87,13 +106,25 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
 
   /// The system whose collection is active, or null before onboarding.
   final String? activeSystemId;
-  const AppSettingsRow({required this.id, this.activeSystemId});
+
+  /// The hue wheel the colour wheel and harmonies use. Added in v2.
+  final WheelModel wheelModel;
+  const AppSettingsRow({
+    required this.id,
+    this.activeSystemId,
+    required this.wheelModel,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     if (!nullToAbsent || activeSystemId != null) {
       map['active_system_id'] = Variable<String>(activeSystemId);
+    }
+    {
+      map['wheel_model'] = Variable<String>(
+        $AppSettingsTable.$converterwheelModel.toSql(wheelModel),
+      );
     }
     return map;
   }
@@ -104,6 +135,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       activeSystemId: activeSystemId == null && nullToAbsent
           ? const Value.absent()
           : Value(activeSystemId),
+      wheelModel: Value(wheelModel),
     );
   }
 
@@ -115,6 +147,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     return AppSettingsRow(
       id: serializer.fromJson<int>(json['id']),
       activeSystemId: serializer.fromJson<String?>(json['activeSystemId']),
+      wheelModel: $AppSettingsTable.$converterwheelModel.fromJson(
+        serializer.fromJson<String>(json['wheelModel']),
+      ),
     );
   }
   @override
@@ -123,17 +158,22 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'activeSystemId': serializer.toJson<String?>(activeSystemId),
+      'wheelModel': serializer.toJson<String>(
+        $AppSettingsTable.$converterwheelModel.toJson(wheelModel),
+      ),
     };
   }
 
   AppSettingsRow copyWith({
     int? id,
     Value<String?> activeSystemId = const Value.absent(),
+    WheelModel? wheelModel,
   }) => AppSettingsRow(
     id: id ?? this.id,
     activeSystemId: activeSystemId.present
         ? activeSystemId.value
         : this.activeSystemId,
+    wheelModel: wheelModel ?? this.wheelModel,
   );
   AppSettingsRow copyWithCompanion(AppSettingsCompanion data) {
     return AppSettingsRow(
@@ -141,6 +181,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       activeSystemId: data.activeSystemId.present
           ? data.activeSystemId.value
           : this.activeSystemId,
+      wheelModel: data.wheelModel.present
+          ? data.wheelModel.value
+          : this.wheelModel,
     );
   }
 
@@ -148,49 +191,58 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
   String toString() {
     return (StringBuffer('AppSettingsRow(')
           ..write('id: $id, ')
-          ..write('activeSystemId: $activeSystemId')
+          ..write('activeSystemId: $activeSystemId, ')
+          ..write('wheelModel: $wheelModel')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, activeSystemId);
+  int get hashCode => Object.hash(id, activeSystemId, wheelModel);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is AppSettingsRow &&
           other.id == this.id &&
-          other.activeSystemId == this.activeSystemId);
+          other.activeSystemId == this.activeSystemId &&
+          other.wheelModel == this.wheelModel);
 }
 
 class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
   final Value<int> id;
   final Value<String?> activeSystemId;
+  final Value<WheelModel> wheelModel;
   const AppSettingsCompanion({
     this.id = const Value.absent(),
     this.activeSystemId = const Value.absent(),
+    this.wheelModel = const Value.absent(),
   });
   AppSettingsCompanion.insert({
     this.id = const Value.absent(),
     this.activeSystemId = const Value.absent(),
+    this.wheelModel = const Value.absent(),
   });
   static Insertable<AppSettingsRow> custom({
     Expression<int>? id,
     Expression<String>? activeSystemId,
+    Expression<String>? wheelModel,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (activeSystemId != null) 'active_system_id': activeSystemId,
+      if (wheelModel != null) 'wheel_model': wheelModel,
     });
   }
 
   AppSettingsCompanion copyWith({
     Value<int>? id,
     Value<String?>? activeSystemId,
+    Value<WheelModel>? wheelModel,
   }) {
     return AppSettingsCompanion(
       id: id ?? this.id,
       activeSystemId: activeSystemId ?? this.activeSystemId,
+      wheelModel: wheelModel ?? this.wheelModel,
     );
   }
 
@@ -203,6 +255,11 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
     if (activeSystemId.present) {
       map['active_system_id'] = Variable<String>(activeSystemId.value);
     }
+    if (wheelModel.present) {
+      map['wheel_model'] = Variable<String>(
+        $AppSettingsTable.$converterwheelModel.toSql(wheelModel.value),
+      );
+    }
     return map;
   }
 
@@ -210,7 +267,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
   String toString() {
     return (StringBuffer('AppSettingsCompanion(')
           ..write('id: $id, ')
-          ..write('activeSystemId: $activeSystemId')
+          ..write('activeSystemId: $activeSystemId, ')
+          ..write('wheelModel: $wheelModel')
           ..write(')'))
         .toString();
   }
@@ -1048,11 +1106,13 @@ typedef $$AppSettingsTableCreateCompanionBuilder =
     AppSettingsCompanion Function({
       Value<int> id,
       Value<String?> activeSystemId,
+      Value<WheelModel> wheelModel,
     });
 typedef $$AppSettingsTableUpdateCompanionBuilder =
     AppSettingsCompanion Function({
       Value<int> id,
       Value<String?> activeSystemId,
+      Value<WheelModel> wheelModel,
     });
 
 class $$AppSettingsTableFilterComposer
@@ -1072,6 +1132,12 @@ class $$AppSettingsTableFilterComposer
   ColumnFilters<String> get activeSystemId => $composableBuilder(
     column: $table.activeSystemId,
     builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<WheelModel, WheelModel, String>
+  get wheelModel => $composableBuilder(
+    column: $table.wheelModel,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 }
 
@@ -1093,6 +1159,11 @@ class $$AppSettingsTableOrderingComposer
     column: $table.activeSystemId,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get wheelModel => $composableBuilder(
+    column: $table.wheelModel,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AppSettingsTableAnnotationComposer
@@ -1111,6 +1182,12 @@ class $$AppSettingsTableAnnotationComposer
     column: $table.activeSystemId,
     builder: (column) => column,
   );
+
+  GeneratedColumnWithTypeConverter<WheelModel, String> get wheelModel =>
+      $composableBuilder(
+        column: $table.wheelModel,
+        builder: (column) => column,
+      );
 }
 
 class $$AppSettingsTableTableManager
@@ -1142,17 +1219,25 @@ class $$AppSettingsTableTableManager
               $$AppSettingsTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$AppSettingsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<String?> activeSystemId = const Value.absent(),
-          }) => AppSettingsCompanion(id: id, activeSystemId: activeSystemId),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String?> activeSystemId = const Value.absent(),
+                Value<WheelModel> wheelModel = const Value.absent(),
+              }) => AppSettingsCompanion(
+                id: id,
+                activeSystemId: activeSystemId,
+                wheelModel: wheelModel,
+              ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
                 Value<String?> activeSystemId = const Value.absent(),
+                Value<WheelModel> wheelModel = const Value.absent(),
               }) => AppSettingsCompanion.insert(
                 id: id,
                 activeSystemId: activeSystemId,
+                wheelModel: wheelModel,
               ),
           withReferenceMapper: (p0) => p0
               .map(

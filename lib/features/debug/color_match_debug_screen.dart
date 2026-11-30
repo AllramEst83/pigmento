@@ -8,6 +8,7 @@ import '../../core/harmony/harmony_engine.dart';
 import '../../core/matching/match_thresholds.dart';
 import '../../core/matching/matcher.dart';
 import '../../core/model/color_system.dart';
+import '../../data/settings/settings_repository.dart';
 import '../pencils/collection_providers.dart';
 import '../pencils/pencil_tile.dart' show colorFromHex;
 
@@ -30,7 +31,8 @@ String harmonyLabel(HarmonyType type) => switch (type) {
 };
 
 /// M1 debug screen: match a typed hex to owned pencils and show its
-/// harmonies. The wheel model toggle here is local and not persisted.
+/// harmonies. The wheel model toggle starts from the stored setting; changing
+/// it here is local and not persisted.
 class ColorMatchDebugScreen extends ConsumerStatefulWidget {
   const ColorMatchDebugScreen({super.key});
 
@@ -43,7 +45,13 @@ class _ColorMatchDebugScreenState extends ConsumerState<ColorMatchDebugScreen> {
   final _controller = TextEditingController();
   String _hex = '';
   HarmonyType _type = HarmonyType.complementary;
-  WheelModel _model = WheelModel.ryb;
+  WheelModel? _localModel;
+
+  /// The local choice, else the stored setting.
+  WheelModel get _model =>
+      _localModel ??
+      ref.watch(wheelModelProvider).value ??
+      SettingsRepository.defaultWheelModel;
 
   @override
   void dispose() {
@@ -162,7 +170,7 @@ class _ColorMatchDebugScreenState extends ConsumerState<ColorMatchDebugScreen> {
           ButtonSegment(value: WheelModel.oklch, label: Text('OKLCH')),
         ],
         selected: {_model},
-        onSelectionChanged: (s) => setState(() => _model = s.single),
+        onSelectionChanged: (s) => setState(() => _localModel = s.single),
       ),
       if (result.lowChromaWarning) ...[
         const SizedBox(height: 12),

@@ -2,7 +2,8 @@
 title: 'Colour wheel rendering'
 type: 'feature'
 created: '2026-11-30'
-status: 'ready-for-dev'
+status: 'done'
+baseline_commit: '309c851e11b8f8899f514908ee7bd1c5d2d7f985'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
@@ -71,17 +72,17 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `lib/core/wheel/hue_family.dart` -- `HueFamily` (8), `classify(ColorItem, WheelModel)`, warm/cool, constants -- grouping input
-- [ ] `lib/core/wheel/wheel_layout.dart` -- `WheelGrouping`, `RingMode`; `WheelLayout.build(...)` → outer slots (item, angle, radius 0..1, dimmed, missing) + neutral slots; `selectedIndex(rotation)`, `rotationFor(index)` -- pure geometry and selection maths
-- [ ] `lib/data/db/app_database.dart` (+ generated), `lib/data/settings/settings_repository.dart`, `wheelModelProvider` -- persisted setting with migration
-- [ ] `lib/features/wheel/wheel_painter.dart` -- caches a `ui.Picture` per layout + size; `shouldRepaint` false unless the layout changes -- cached geometry
-- [ ] `lib/features/wheel/wheel_controller.dart` -- `wheelRotationProvider` (degrees, clockwise) and grouping, ring and box state; keeps the selected code across palette changes -- story 7 animates this
-- [ ] `lib/features/wheel/wheel_screen.dart` + `wheel_centre.dart` -- chip row, ring toggle, box chips, square wheel under a `RepaintBoundary` with `Transform.rotate`, fixed pointer, centre, loading/empty/error states -- CAP-6 view
-- [ ] `lib/features/settings/settings_screen.dart`, debug screen -- wheel model row; debug defaults from the setting
-- [ ] `test/core/wheel/wheel_layout_test.dart` -- matrix rows for layout, selection, neutrals, groupings, empty
-- [ ] `test/data/settings/settings_repository_test.dart` -- default, persist, v1→v2 migration
-- [ ] `test/features/wheel_screen_test.dart` -- rotation changes the centre without rebuilding the layout; chips; show-all; palette change keeps the selection
-- [ ] `test/goldens/wheel_golden_test.dart` + `test/goldens/*.png` -- 80 box at phone 400×800 and tablet 1000×800, Hue rings and Value rings
+- [x] `lib/core/wheel/hue_family.dart` -- `HueFamily` (8), `classify(ColorItem, WheelModel)`, warm/cool, constants -- grouping input
+- [x] `lib/core/wheel/wheel_layout.dart` -- `WheelGrouping`, `RingMode`; `WheelLayout.build(...)` → outer slots (item, angle, radius 0..1, dimmed, missing) + neutral slots; `selectedIndex(rotation)`, `rotationFor(index)` -- pure geometry and selection maths
+- [x] `lib/data/db/app_database.dart` (+ generated), `lib/data/settings/settings_repository.dart`, `wheelModelProvider` -- persisted setting with migration
+- [x] `lib/features/wheel/wheel_painter.dart` -- caches a `ui.Picture` per layout + size; `shouldRepaint` false unless the layout changes -- cached geometry
+- [x] `lib/features/wheel/wheel_controller.dart` -- `wheelRotationProvider` (degrees, clockwise) and grouping, ring and box state; keeps the selected code across palette changes -- story 7 animates this
+- [x] `lib/features/wheel/wheel_screen.dart` + `wheel_centre.dart` -- chip row, ring toggle, box chips, square wheel under a `RepaintBoundary` with `Transform.rotate`, fixed pointer, centre, loading/empty/error states -- CAP-6 view
+- [x] `lib/features/settings/settings_screen.dart`, debug screen -- wheel model row; debug defaults from the setting
+- [x] `test/core/wheel/wheel_layout_test.dart` -- matrix rows for layout, selection, neutrals, groupings, empty
+- [x] `test/data/settings/settings_repository_test.dart` -- default, persist, v1→v2 migration
+- [x] `test/features/wheel_screen_test.dart` -- rotation changes the centre without rebuilding the layout; chips; show-all; palette change keeps the selection
+- [x] `test/goldens/wheel_golden_test.dart` + `test/goldens/*.png` -- 80 box at phone 400×800 and tablet 1000×800, Hue rings and Value rings
 
 **Acceptance Criteria:**
 - Given the 80 box at 400×800 and 1000×800, when the Wheel tab opens, then the wheel is square, fills the shortest available side and matches the goldens.
@@ -89,9 +90,39 @@ context:
 
 ## Implementation Notes
 
+- Riverpod 3 recreates a `Notifier` on rebuild, and setting state from a `ref.listen` callback during a widget build is an error. So `WheelRotationNotifier.build` watches `wheelLayoutProvider` and works out the kept selection from a small memo provider that holds the last layout and rotation. Code that changes the rotation must call `set()` so the memo stays in sync.
+- The hue band always comes from the RYB hue. `classify` takes a `WheelModel` but ignores it, as the Design Notes require.
+- Show-all missing items use the system's chart hex with no overrides applied, because overrides are read-only in v1 and none exist.
+- By box defaults to the owned box when no box chip has been picked.
+- The wheel keeps a 14 px inset (`wheelPointerInset`) inside the square for the fixed pointer. The square itself still fills the shortest side.
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+| # | Layer | Finding | Verdict | Evidence | Route |
+|---|-------|---------|---------|----------|-------|
+| 1 | verif-gap | Debug screen's 'start from the stored wheel model' never tested with a non-default value | medium | every debug test stores RYB; reverting to hard-coded RYB stays green | patch |
+| 2 | verif-gap | Warm/cool ordering under OKLCH untested | medium | warm/cool tests build with RYB only; breaking the OKLCH red offset stays green | patch |
+| 3 | blind | Unused `seed` parameter in `pumpWheel` | low | no caller passes it; a direct deletion | patch |
+| 4 | verif-gap | Settings wheel-model 'Could not save' path untested | low | copies the story 3 `_changeBox` pattern; needs a fake repository | defer |
+| 5 | blind, edge | Red hue family splits into two sectors at the 0° seam | low | the two runs are angularly adjacent with the same tint, so the drawing is identical; nothing counts sectors yet | reject |
+| 6 | blind | Sector test can't catch the split | low | follows #5 | reject |
+| 7 | blind | Show-all re-normalises Hue rings, so owned dots move | low | normalising over everything shown is intended; normalising over owned only would push missing dots past the rim | reject |
+| 8 | blind, edge | Show-all/By box built while the system is loading or errored | false | `activePaletteProvider` awaits `activeSystemProvider`, so a palette value implies a loaded system | reject |
+| 9 | blind, edge | Unknown stored wheel-model name leaves the Settings row disabled | low | needs an enum rename with old data; the wheel layout already falls back to RYB on error | reject |
+| 10 | blind | Empty-palette hint 'No colourful pencils' is misleading | low | text is still true; cosmetic | reject |
+| 11 | blind | Raw exception text in the error state and snackbar | low | same pattern as story 3 screens; local DB errors only | reject |
+| 12 | blind | Pointer colours ignore the theme | low | the app is always dark (story 1) | reject |
+| 13 | blind | Goldens cover only hue-family grouping | low | the spec asks for phone/tablet × ring mode; other groupings are covered by layout tests | reject |
+| 14 | blind | Selection not checked to persist across a wheel-model switch | low | same code path as the palette-change test that does check it | reject |
+| 15 | blind | `selectedIndex` is O(n); `rotationFor` throws on an empty ring | low | n ≤ 120; callers check `selectedIndex` (null when empty) first | reject |
+| 16 | blind | Rotation memo can be bypassed by assigning `state` | false | `Notifier.state` is protected; outside code can only call `set()` | reject |
+| 17 | blind | Wheel semantics lack increase/decrease actions | low | screen-reader and keyboard rotation are story 7 per the frozen Never list | reject |
+| 18 | edge | Memo forgets the selected code after the ring passes through empty | low | only when the user removes every colourful pencil; reloads keep the previous value | reject |
+| 19 | edge | Value rings: a very dark chromatic dot can touch the neutral disc | low | chromatic pencils are L ≥ ~0.25 in practice; cosmetic | reject |
+| 20 | edge | Geometry also rebuilds on box-chip and collection emissions | false | the box chip is part of the grouping and collection changes are palette changes; rotation never rebuilds (tested) | reject |
+| 21 | edge | `shouldRepaint` also fires on theme-style changes | false | the theme is fixed; still never on rotation | reject |
 
 ## Design Notes
 

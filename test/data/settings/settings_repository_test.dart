@@ -1,0 +1,160 @@
+import 'dart:io';
+
+import 'package:drift/backends.dart';
+import 'package:drift/drift.dart' show OpeningDetails;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pigmento/core/harmony/harmony_engine.dart' show WheelModel;
+import 'package:pigmento/data/collection/collection_repository.dart';
+import 'package:pigmento/data/db/app_database.dart';
+import 'package:pigmento/data/settings/settings_repository.dart';
+
+import '../../helpers/collection_harness.dart';
+
+/// The schema as shipped at version 1.
+const _v1Schema = [
+  'CREATE TABLE "app_settings" ("id" INTEGER NOT NULL DEFAULT 1, '
+      '"active_system_id" TEXT NULL, PRIMARY KEY ("id"), CHECK (id = 1))',
+  'CREATE TABLE "collections" ("system_id" TEXT NOT NULL, '
+      '"base_set_id" TEXT NULL, PRIMARY KEY ("system_id"))',
+  'CREATE TABLE "collection_changes" ("system_id" TEXT NOT NULL, '
+      '"code" TEXT NOT NULL, "kind" TEXT NOT NULL, '
+      'PRIMARY KEY ("system_id", "code"))',
+  'CREATE TABLE "color_overrides" ("system_id" TEXT NOT NULL, '
+      '"code" TEXT NOT NULL, "hex" TEXT NOT NULL, "source" TEXT NOT NULL, '
+      'PRIMARY KEY ("system_id", "code"))',
+];
+
+void main() {
+  test('schema version is 2', () async {
+    final db = memoryDatabase();
+    expect(db.schemaVersion, 2);
+    await db.close();
+  });
+
+  test('defaults to RYB with no settings row', () async {
+    final db = memoryDatabase();
+    final repo = SettingsRepository(db);
+    expect(await repo.wheelModel(), WheelModel.ryb);
+    expect(await repo.watchWheelModel().first, WheelModel.ryb);
+    await db.close();
+  });
+
+  test('persists the wheel model without touching the collection', () async {
+    final db = memoryDatabase();
+    final settings = SettingsRepository(db);
+    final collections = CollectionRepository(db, testSystems());
+    await collections.setBase(supracolorId, 'box-80');
+
+    await settings.setWheelModel(WheelModel.oklch);
+    expect(await settings.wheelModel(), WheelModel.oklch);
+    expect(await collections.activeSystemId(), supracolorId);
+
+    // Changing the box must not reset the wheel model.
+    await collections.setBase(supracolorId, 'box-40');
+    expect(await settings.wheelModel(), WheelModel.oklch);
+
+    await settings.setWheelModel(WheelModel.ryb);
+    expect(await settings.wheelModel(), WheelModel.ryb);
+    await db.close();
+  });
+
+  test('setting the model before onboarding creates the row', () async {
+    final db = memoryDatabase();
+    final settings = SettingsRepository(db);
+    await settings.setWheelModel(WheelModel.oklch);
+    expect(await settings.wheelModel(), WheelModel.oklch);
+    expect(
+      await CollectionRepository(db, testSystems()).activeSystemId(),
+      isNull,
+    );
+    await db.close();
+  });
+
+  test('watch emits changes', () async {
+    final db = memoryDatabase();
+    final settings = SettingsRepository(db);
+    final seen = <WheelModel>[];
+    final sub = settings.watchWheelModel().listen(seen.add);
+    await pumpEventQueue();
+    await settings.setWheelModel(WheelModel.oklch);
+    await pumpEventQueue();
+    await sub.cancel();
+    expect(seen, [WheelModel.ryb, WheelModel.oklch]);
+    await db.close();
+  });
+
+  group('on disk', () {
+    late Directory dir;
+    late File file;
+
+    setUp(() {
+      dir = Directory.systemTemp.createTempSync('pigmento_settings_');
+      file = File('${dir.path}/pigmento.sqlite');
+    });
+
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    test('the wheel model survives a restart', () async {
+      var db = AppDatabase(NativeDatabase(file));
+      await SettingsRepository(db).setWheelModel(WheelModel.oklch);
+      await db.close();
+
+      db = AppDatabase(NativeDatabase(file));
+      expect(await SettingsRepository(db).wheelModel(), WheelModel.oklch);
+      await db.close();
+    });
+
+    test('v1 database migrates to v2 with RYB; collection untouched', () async {
+      final v1 = NativeDatabase(
+        file,
+        setup: (raw) {
+          for (final sql in _v1Schema) {
+            raw.execute(sql);
+          }
+          raw.execute(
+            "INSERT INTO app_settings (id, active_system_id) "
+            "VALUES (1, '$supracolorId')",
+          );
+          raw.execute(
+            "INSERT INTO collections (system_id, base_set_id) "
+            "VALUES ('$supracolorId', 'box-40')",
+          );
+          raw.execute(
+            "INSERT INTO collection_changes (system_id, code, kind) "
+            "VALUES ('$supracolorId', '001', 'removed')",
+          );
+          raw.execute('PRAGMA user_version = 1');
+        },
+      );
+      // Opening once with the raw setup writes the v1 file; close the
+      // executor without letting drift migrate it.
+      await v1.ensureOpen(_NoMigrationUser());
+      await v1.close();
+
+      final db = AppDatabase(NativeDatabase(file));
+      expect(await SettingsRepository(db).wheelModel(), WheelModel.ryb);
+      final collections = CollectionRepository(db, testSystems());
+      expect(await collections.activeSystemId(), supracolorId);
+      final collection = await collections.collection(supracolorId);
+      expect(collection!.baseSetId, 'box-40');
+      expect(collection.removed, ['001']);
+      expect(collection.added, isEmpty);
+      final version = await db.customSelect('PRAGMA user_version').getSingle();
+      expect(version.data.values.single, 2);
+      await db.close();
+    });
+  });
+}
+
+/// Opens an executor without running drift migrations.
+class _NoMigrationUser implements QueryExecutorUser {
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  Future<void> beforeOpen(
+    QueryExecutor executor,
+    OpeningDetails details,
+  ) async {}
+}

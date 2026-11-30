@@ -5,7 +5,7 @@ workflows:
     max_build_duration: 30
     environment:
       flutter: stable
-      java: 17
+      java: 21
       android_signing:
         - pigmento_keystore   # reference name of the keystore uploaded in Codemagic
     # Uncomment to build automatically on every push to main:

@@ -1,0 +1,42 @@
+- id: "1"
+  title: Readable aspect-ratio pane on the crop screen
+  description: >-
+    Make the uCrop aspect-ratio pane dark and keep the selected ratio visibly highlighted (CAP-1).
+  invoke_dev_with: >-
+    Unattended run: do not stop for review; continue to the next story when done.
+    Cause: photo_source.dart sets activeControlsWidgetColor to white on uCrop's default white widget panel.
+    If AndroidUiSettings cannot colour the panel, override uCrop colour resources in android/app/src/main/res/values.
+- id: "2"
+  title: Easy dismissal of the Extract Controls pane
+  description: >-
+    Dismiss the Controls sheet by tapping above it or swiping down on its body when scrolled to top (CAP-4).
+    Sliders and inner scrolling must never dismiss it.
+  invoke_dev_with: >-
+    Unattended run: do not stop for review; continue to the next story when done.
+    The sheet is opened by _openControls in extract_screen.dart. Add widget tests for tap-above, swipe-down and slider drag.
+- id: "3"
+  title: Clear action on the Extract screen
+  description: >-
+    Add a clear action that returns Extract to its empty state, with snackbar Undo (CAP-3).
+    The persisted last extract is cleared too; saved swatches are untouched.
+  invoke_dev_with: >-
+    Unattended run: do not stop for review; continue to the next story when done.
+    restore() in extract_controller.dart reopens the last extract on launch; a cleared extract must stay cleared after restart.
+- id: "4"
+  title: Magnifier loupe with crosshair for picking on the photo
+  description: >-
+    Press and hold on the Extract photo shows a loupe with a centre crosshair that follows the finger; release picks that exact pixel (CAP-5).
+    Also works in white-balance pick mode.
+  invoke_dev_with: >-
+    Unattended run: do not stop for review; continue to the next story when done.
+    Tap-to-pick stays unchanged. The loupe must stay clear of the finger at screen edges, and the crosshair must read on light and dark pixels.
+    Test that the picked colour equals the loupe centre pixel.
+- id: "5"
+  title: Walkthrough screen grouped by screen
+  description: >-
+    Add a bundled walkthrough with one section per screen explaining every control, including those added in stories 1-4 (CAP-2).
+    It opens once automatically right after onboarding, and from Settings and a help action on each main screen that jumps to that screen's section.
+  invoke_dev_with: >-
+    Last story of the unattended run: when done, report the whole run to the user for device testing.
+    Include a test that fails if a screen control has no walkthrough entry.
+    Auto-open once after onboarding completes; persist a shown flag in settings so it never auto-opens again.

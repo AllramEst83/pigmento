@@ -11,6 +11,7 @@ import '../features/settings/settings_screen.dart';
 import '../features/shopping/shopping_screen.dart';
 import '../features/swatches/swatch_detail_screen.dart';
 import '../features/swatches/swatches_screen.dart';
+import '../features/walkthrough/walkthrough_screen.dart';
 import '../features/wheel/wheel_screen.dart';
 import '../ui/adaptive_scaffold.dart';
 import 'routes.dart';
@@ -96,6 +97,13 @@ GoRouter createRouter({
         builder: (context, state) => const SettingsScreen(),
       ),
       GoRoute(
+        path: AppRoutes.walkthrough,
+        builder: (context, state) => WalkthroughScreen(
+          sectionId: state.uri.queryParameters['section'],
+          afterSetup: state.uri.queryParameters['setup'] == '1',
+        ),
+      ),
+      GoRoute(
         path: AppRoutes.debugMatch,
         builder: (context, state) => const ColorMatchDebugScreen(),
       ),
@@ -113,6 +121,10 @@ String? collectionGateRedirect(
   String location,
 ) {
   String? goTo(String target) => location == target ? null : target;
+
+  // The walkthrough opens straight after onboarding, possibly before the
+  // new collection has loaded; it never needs the gate.
+  if (Uri.parse(location).path == AppRoutes.walkthrough) return null;
 
   return switch (status.value) {
     CollectionReady() =>

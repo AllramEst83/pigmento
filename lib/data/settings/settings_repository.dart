@@ -108,6 +108,20 @@ class SettingsRepository {
           pdfPageSize: Value(size),
         ),
       );
+
+  /// Whether the walkthrough has already opened by itself after onboarding.
+  Future<bool> walkthroughShown() async =>
+      (await _settingsQuery().getSingleOrNull())?.walkthroughShown ?? false;
+
+  /// Stores [shown], leaving every other setting untouched.
+  Future<void> setWalkthroughShown(bool shown) => _db
+      .into(_db.appSettings)
+      .insertOnConflictUpdate(
+        AppSettingsCompanion(
+          id: const Value(_settingsId),
+          walkthroughShown: Value(shown),
+        ),
+      );
 }
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(

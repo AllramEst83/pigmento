@@ -35,6 +35,11 @@ const double distinctMinProminence = 0.005;
 /// Tap-to-pick and white balance average a (2r + 1)² window around the spot.
 const int sampleRadius = 1;
 
+/// Half-size of the window a magnifier pick averages over, in
+/// full-resolution display pixels: (2·r + 1)² = 3×3, small enough to hit a
+/// thin line, large enough to smooth JPEG noise.
+const int fineSampleRadius = 1;
+
 /// White balance leaves the image unchanged when the reference patch has a
 /// linear channel below this (it cannot be scaled to neutral sensibly).
 const double whiteBalanceMinChannel = 1e-4;

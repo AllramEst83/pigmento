@@ -203,16 +203,18 @@ OkLab? sampleAt(NormalizedImage image, double x, double y) {
   return OkLab(l / idx.length, a / idx.length, b / idx.length);
 }
 
-/// Von Kries white balance on linear RGB: scales each channel so the mean of
-/// the (2·[sampleRadius] + 1)² window at ([x], [y]) becomes a neutral grey of the same luminance.
-/// Scaled channels are clipped to 0..1.
-///
-/// Returns [image] unchanged when the window is fully transparent or has a
-/// channel below [whiteBalanceMinChannel]. Throws [RangeError] when [x] or
-/// [y] is outside [0, 1].
-NormalizedImage whiteBalance(NormalizedImage image, double x, double y) {
+/// The von Kries channel gains (red, green, blue) that make the mean of the
+/// (2·[sampleRadius] + 1)² window at ([x], [y]) a neutral grey of the same
+/// luminance, or null when the window is fully transparent or has a channel
+/// below [whiteBalanceMinChannel]. Throws [RangeError] when [x] or [y] is
+/// outside [0, 1].
+(double, double, double)? whiteBalanceGains(
+  NormalizedImage image,
+  double x,
+  double y,
+) {
   final idx = _window(image, x, y);
-  if (idx.isEmpty) return image;
+  if (idx.isEmpty) return null;
   var r = 0.0, g = 0.0, b = 0.0;
   for (final i in idx) {
     r += image.linear[i * 3];
@@ -225,11 +227,24 @@ NormalizedImage whiteBalance(NormalizedImage image, double x, double y) {
   if (r < whiteBalanceMinChannel ||
       g < whiteBalanceMinChannel ||
       b < whiteBalanceMinChannel) {
-    return image;
+    return null;
   }
   // Rec. 709 / sRGB luminance of the reference.
   final lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  final gr = lum / r, gg = lum / g, gb = lum / b;
+  return (lum / r, lum / g, lum / b);
+}
+
+/// Von Kries white balance on linear RGB: scales each channel so the mean of
+/// the (2·[sampleRadius] + 1)² window at ([x], [y]) becomes a neutral grey of the same luminance.
+/// Scaled channels are clipped to 0..1.
+///
+/// Returns [image] unchanged when the window is fully transparent or has a
+/// channel below [whiteBalanceMinChannel]. Throws [RangeError] when [x] or
+/// [y] is outside [0, 1].
+NormalizedImage whiteBalance(NormalizedImage image, double x, double y) {
+  final gains = whiteBalanceGains(image, x, y);
+  if (gains == null) return image;
+  final (gr, gg, gb) = gains;
 
   final n = image.pixelCount;
   final linear = Float64List(n * 3);
@@ -252,4 +267,60 @@ NormalizedImage whiteBalance(NormalizedImage image, double x, double y) {
     lab: lab,
     opaque: Uint8List.fromList(image.opaque),
   );
+}
+
+/// Full-resolution RGBA pixels (row-major, 4 bytes per pixel, straight
+/// alpha) of the displayed photo, for picks finer than [NormalizedImage]'s
+/// grid (aiming with the magnifier).
+class RgbaPixels {
+  RgbaPixels({required this.width, required this.height, required this.rgba})
+    : assert(rgba.length == width * height * 4);
+
+  final int width;
+  final int height;
+  final Uint8List rgba;
+
+  /// Pixel column and row under the normalised spot ([x], [y]) in [0, 1].
+  /// Throws [RangeError] outside that range.
+  (int, int) pixelAt(double x, double y) {
+    if (!(x >= 0 && x <= 1)) throw RangeError.range(x, 0, 1, 'x');
+    if (!(y >= 0 && y <= 1)) throw RangeError.range(y, 0, 1, 'y');
+    return (
+      (x * width).floor().clamp(0, width - 1),
+      (y * height).floor().clamp(0, height - 1),
+    );
+  }
+
+  /// Mean OKLab, in linear light, of the pixels with alpha ≥
+  /// [alphaThreshold] in the (2·[fineSampleRadius] + 1)² window at ([x],
+  /// [y]), with the white-balance [gains] applied (clipped to 0..1) when
+  /// given; null when the whole window is transparent. Throws [RangeError]
+  /// when [x] or [y] is outside [0, 1].
+  OkLab? sample(double x, double y, {(double, double, double)? gains}) {
+    final (cx, cy) = pixelAt(x, y);
+    var r = 0.0, g = 0.0, b = 0.0;
+    var n = 0;
+    for (var dy = -fineSampleRadius; dy <= fineSampleRadius; dy++) {
+      for (var dx = -fineSampleRadius; dx <= fineSampleRadius; dx++) {
+        final px = cx + dx, py = cy + dy;
+        if (px < 0 || px >= width || py < 0 || py >= height) continue;
+        final o = (py * width + px) * 4;
+        if (rgba[o + 3] < alphaThreshold) continue;
+        r += _srgbByteToLinear[rgba[o]];
+        g += _srgbByteToLinear[rgba[o + 1]];
+        b += _srgbByteToLinear[rgba[o + 2]];
+        n++;
+      }
+    }
+    if (n == 0) return null;
+    r /= n;
+    g /= n;
+    b /= n;
+    if (gains != null) {
+      r = (r * gains.$1).clamp(0.0, 1.0);
+      g = (g * gains.$2).clamp(0.0, 1.0);
+      b = (b * gains.$3).clamp(0.0, 1.0);
+    }
+    return OkLab.fromLinearRgb(LinearRgb(r, g, b));
+  }
 }

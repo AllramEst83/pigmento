@@ -15,6 +15,16 @@ abstract final class AppRoutes {
   static const shopping = '$pencils/shopping';
   static const settings = '/settings';
 
+  /// The walkthrough, pushed on the root navigator like Settings.
+  static const walkthrough = '/walkthrough';
+
+  /// The walkthrough opened at section [sectionId].
+  static String walkthroughAt(String sectionId) =>
+      '$walkthrough?section=$sectionId';
+
+  /// The walkthrough as it opens by itself after onboarding.
+  static const walkthroughAfterSetup = '$walkthrough?setup=1';
+
   /// Debug colour matcher, reached from Settings (to be removed before
   /// release).
   static const debugMatch = '/debug/match';

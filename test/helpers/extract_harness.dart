@@ -108,6 +108,12 @@ class MemoryExtractStore implements ExtractStore {
   Future<void> savePhoto(Uint8List photo) async => this.photo = photo;
 
   @override
+  Future<void> clear() async {
+    photo = null;
+    settings = null;
+  }
+
+  @override
   Future<void> saveSettings(Map<String, Object?> settings) async {
     settingsWrites++;
     this.settings = settings;

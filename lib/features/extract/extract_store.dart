@@ -25,6 +25,9 @@ abstract interface class ExtractStore {
 
   /// Replaces the stored settings.
   Future<void> saveSettings(Map<String, Object?> settings);
+
+  /// Deletes the stored extract, so nothing reopens after a restart.
+  Future<void> clear();
 }
 
 /// [ExtractStore] in the app support directory, which is app-private: no
@@ -69,6 +72,19 @@ class FileExtractStore implements ExtractStore {
     settingsName,
     (f) => f.writeAsString(jsonEncode(settings), flush: true),
   );
+
+  @override
+  Future<void> clear() {
+    final next = _queue.then((_) async {
+      final dir = await _dir();
+      for (final name in [photoName, settingsName]) {
+        final file = File('${dir.path}/$name');
+        if (await file.exists()) await file.delete();
+      }
+    });
+    _queue = next.catchError((Object _) {});
+    return next;
+  }
 
   /// Writes are serialised through this chain, so two writes never share a
   /// temporary file and the last one called wins.

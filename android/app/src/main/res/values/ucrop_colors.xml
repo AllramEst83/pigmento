@@ -5,7 +5,11 @@
      white bar, which hides the white selected aspect ratio label. -->
 <resources>
     <color name="ucrop_color_widget_background">#FF1B1C1F</color>
-    <color name="ucrop_color_widget">#FFB8BCC4</color>
+    <!-- Unselected aspect ratio labels and icons: dimmed so the selected
+         (white, with a dot) ratio stands out on the dark pane. -->
+    <color name="ucrop_color_widget">#FF8E929A</color>
+    <color name="ucrop_color_inactive_aspect_ratio">#FF8E929A</color>
+    <color name="ucrop_color_active_aspect_ratio">#FFFFFFFF</color>
     <color name="ucrop_color_widget_text">#FFB8BCC4</color>
     <color name="ucrop_color_widget_active">#FFFFFFFF</color>
     <color name="ucrop_color_widget_rotate_angle">#FFB8BCC4</color>

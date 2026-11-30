@@ -79,6 +79,12 @@ class SettingsScreen extends ConsumerWidget {
                 ? null
                 : (on) => _setHaptics(context, ref, on),
           ),
+          ListTile(
+            leading: const Icon(Icons.help_outline),
+            title: const Text('Walkthrough'),
+            subtitle: const Text('How every screen and control works'),
+            onTap: () => context.push(AppRoutes.walkthrough),
+          ),
           // Visible in all builds for v1; remove before release.
           ListTile(
             leading: const Icon(Icons.bug_report_outlined),

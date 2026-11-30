@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/breakpoints.dart';
+import 'extract_clear.dart';
 import 'extract_controller.dart';
 import 'extract_controls.dart';
 import 'extract_save.dart';
@@ -11,6 +12,9 @@ import 'value_study_view.dart';
 
 /// Width of the controls panel on medium and expanded widths.
 const double controlsPanelWidth = 320;
+
+/// Height of the compact controls sheet, as a fraction of the screen.
+const double controlsSheetSize = 0.8;
 
 /// Height of the horizontal swatch strip.
 const double stripHeight = swatchHeight + 16;
@@ -38,15 +42,23 @@ class _ExtractScreenState extends ConsumerState<ExtractScreen> {
     }
   }
 
+  /// Opens the controls as a modal sheet on the root navigator, so its
+  /// barrier also covers the app bar: a tap anywhere above the sheet closes
+  /// it. The whole sheet is draggable: dragging down while its content is
+  /// scrolled to the top (or flinging down) closes it.
   void _openControls() => showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     showDragHandle: true,
     isScrollControlled: true,
-    builder: (_) => ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * 0.8,
-      ),
-      child: const ExtractControls(inSheet: true),
+    builder: (_) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: controlsSheetSize,
+      maxChildSize: controlsSheetSize,
+      minChildSize: 0,
+      snap: true,
+      builder: (_, scrollController) =>
+          ExtractControls(inSheet: true, scrollController: scrollController),
     ),
   );
 
@@ -78,6 +90,8 @@ class _ExtractScreenState extends ConsumerState<ExtractScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
+                  const ExtractClearButton(),
+                  const SizedBox(width: 4),
                   const ExtractSaveButton(),
                   const SizedBox(width: 12),
                   FilledButton.tonalIcon(
@@ -101,9 +115,13 @@ class _ExtractScreenState extends ConsumerState<ExtractScreen> {
                   const SizedBox(height: stripHeight, child: _Strip()),
                   const Padding(
                     padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: ExtractSaveButton(),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        ExtractClearButton(),
+                        SizedBox(width: 4),
+                        ExtractSaveButton(),
+                      ],
                     ),
                   ),
                 ],
@@ -128,6 +146,7 @@ class _ExtractScreenState extends ConsumerState<ExtractScreen> {
                     padding: EdgeInsets.only(top: 8),
                     child: ExtractSaveButton(),
                   ),
+                  ExtractClearButton(),
                   Expanded(child: _Strip(axis: Axis.vertical)),
                 ],
               ),

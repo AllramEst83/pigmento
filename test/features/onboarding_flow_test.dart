@@ -12,6 +12,7 @@ import 'package:pigmento/features/onboarding/onboarding_screen.dart';
 import 'package:pigmento/features/pencils/collection_providers.dart';
 import 'package:pigmento/features/pencils/pencil_tile.dart';
 import 'package:pigmento/features/settings/settings_screen.dart';
+import 'package:pigmento/features/walkthrough/walkthrough_screen.dart';
 import 'package:pigmento/features/wheel/wheel_screen.dart';
 
 import '../helpers/collection_harness.dart';
@@ -43,6 +44,19 @@ List<String> _tileCodes(WidgetTester tester) => [
   for (final t in tester.widgetList<PencilTile>(find.byType(PencilTile)))
     t.item.code,
 ];
+
+Future<void> _closeWalkthrough(WidgetTester tester) async {
+  await tester.scrollUntilVisible(
+    find.byKey(const ValueKey('walkthrough-done')),
+    300,
+    scrollable: find.descendant(
+      of: find.byKey(const ValueKey('walkthrough-list')),
+      matching: find.byType(Scrollable),
+    ),
+  );
+  await tester.tap(find.byKey(const ValueKey('walkthrough-done')));
+  await tester.pumpAndSettle();
+}
 
 Future<void> _openMyPencils(WidgetTester tester) async {
   await tester.tap(_navLabel('My pencils'));
@@ -82,6 +96,10 @@ void main() {
       await tester.tap(find.text('Finish'));
       await tester.pumpAndSettle();
 
+      // The first setup opens the walkthrough once; closing goes on to the
+      // Wheel.
+      expect(find.byType(WalkthroughScreen), findsOneWidget);
+      await _closeWalkthrough(tester);
       expect(find.byType(WheelScreen), findsOneWidget);
       expect(_path(tester), AppRoutes.wheel);
 
@@ -110,6 +128,7 @@ void main() {
     await tester.tap(find.text('Finish'));
     await tester.pumpAndSettle();
 
+    await _closeWalkthrough(tester);
     expect(find.byType(WheelScreen), findsOneWidget);
     await _openMyPencils(tester);
     expect(find.byType(PencilTile), findsNWidgets(40));
@@ -163,6 +182,8 @@ void main() {
           .insert(
             AppSettingsCompanion.insert(
               activeSystemId: const Value(supracolorId),
+              // Onboarded before: the walkthrough has opened already.
+              walkthroughShown: const Value(true),
             ),
           );
       await db
@@ -191,6 +212,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Finish'));
     await tester.pumpAndSettle();
+    // Set up before, so the walkthrough does not open again.
+    expect(find.byType(WalkthroughScreen), findsNothing);
     expect(find.byType(WheelScreen), findsOneWidget);
   });
 

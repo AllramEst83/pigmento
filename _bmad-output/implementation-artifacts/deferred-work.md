@@ -22,3 +22,13 @@
 - source_spec: `_bmad-output/specs/spec-pencil-palette/stories/8-photo-extraction-engine.md`
   summary: Convert non-sRGB photos (Display P3 ICC profiles) to sRGB before extraction, or document the sRGB assumption.
   evidence: low, unverified. The three fixture originals are sRGB-tagged; whether user phones produce P3 JPEGs is unknown.
+
+- source_spec: `_bmad-output/specs/spec-pencil-palette/stories/11-export-png-card-png-strip-csv-and-json.md`
+  summary: Test PlatformExporter's mapping of gal permission refusals to GalleryPermissionDenied.
+  evidence: Every test overrides exporterProvider; a refused permission would show the wrong snackbar unnoticed. Needs gal method-channel mocking or a device check.
+- source_spec: `_bmad-output/specs/spec-pencil-palette/stories/11-export-png-card-png-strip-csv-and-json.md`
+  summary: Pick one platform (or a tolerant comparator) for all goldens.
+  evidence: The new swatch card goldens were recorded on Windows and the wheel goldens on Linux, so a full flutter test run fails one set on any machine.
+- source_spec: `_bmad-output/specs/spec-pencil-palette/stories/11-export-png-card-png-strip-csv-and-json.md`
+  summary: Guard export of very long strips or cards (scale down or cap size). Unverified, medium if true.
+  evidence: renderCardPng clamps each side to 32768 px (crops above ~129 strip entries), and toImage may fail above the GPU max texture size on low-end devices; settle by exporting a 40+ entry vertical strip on a low-end device.

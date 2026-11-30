@@ -2,9 +2,10 @@
 title: 'Export PNG card, PNG strip, CSV and JSON'
 type: 'feature'
 created: '2026-11-30'
-status: 'draft'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
+baseline_commit: '53d1cff30c54830953ea486398e93945088b107e'
 context:
   - '{project-root}/_bmad-output/specs/spec-pencil-palette/swatches-export.md'
 ---
@@ -81,21 +82,21 @@ context:
 - `lib/features/extract/thumbnail.dart`: `thumbnailMaxLongSide = 512`, which becomes 1080.
 - **Settings:** `lib/data/db/app_database.dart` is at schema v4, using the `from < N` migration pattern. `lib/data/settings/settings_repository.dart` is the pattern for the label settings and their provider.
 - `ColorSystem.brand` / `.name` come from `activeSystemProvider` or the repository's `loadSystem(swatch.systemId)` (use the swatch's system for the footer).
-- **Packages:** `share_plus` (13.x, cached) and `path_provider` are already there. Add `gal` for saving to the gallery (pub.dev is reachable), along with its Android manifest needs.
+- **Packages:** `path_provider` is already a dependency; add `share_plus` (13.3.1 is in the pub cache). Add `gal` for saving to the gallery (pub.dev is reachable), along with its Android manifest needs.
 - **Tests:** `test/helpers/collection_harness.dart` (`setTestView`) and the golden pattern in `test/goldens/wheel_golden_test.dart`.
 
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `lib/core/export/swatch_json.dart`, `swatch_csv.dart` -- export and parse JSON, export CSV
-- [ ] `lib/data/db/app_database.dart` (+ generated), `settings_repository.dart` -- `exportLabels` with the v5 migration and a provider
-- [ ] `lib/features/export/swatch_card_painter.dart` -- the card and strip layout, label rules, text flip, footer; `renderCardPng(...)` via `PictureRecorder` at 1080 px
-- [ ] `lib/features/export/export_sheet.dart` -- format choice, label toggles, strip orientation, preview, Share and Save to gallery; temp files cleaned up
-- [ ] `lib/features/export/exporter.dart` -- an interface over share_plus and gal, with a fake for tests
-- [ ] `lib/features/swatches/swatch_detail_screen.dart` -- Export action; `lib/features/extract/thumbnail.dart` → 1080
-- [ ] `test/core/export/*_test.dart` -- the CSV and JSON rows
-- [ ] `test/features/export_sheet_test.dart` -- labels persisted, share and gallery calls through the fake, filenames, failure snackbars, no-EXIF check on the bytes
-- [ ] `test/goldens/swatch_card_golden_test.dart` + PNGs -- the card preview at phone (400 dp) and tablet (1000 dp) sizes, with photo and without, plus a vertical strip
+- [x] `lib/core/export/swatch_json.dart`, `swatch_csv.dart` -- export and parse JSON, export CSV
+- [x] `lib/data/db/app_database.dart` (+ generated), `settings_repository.dart` -- `exportLabels` with the v5 migration and a provider
+- [x] `lib/features/export/swatch_card_painter.dart` -- the card and strip layout, label rules, text flip, footer; `renderCardPng(...)` via `PictureRecorder` at 1080 px
+- [x] `lib/features/export/export_sheet.dart` -- format choice, label toggles, strip orientation, preview, Share and Save to gallery; temp files cleaned up
+- [x] `lib/features/export/exporter.dart` -- an interface over share_plus and gal, with a fake for tests
+- [x] `lib/features/swatches/swatch_detail_screen.dart` -- Export action; `lib/features/extract/thumbnail.dart` → 1080
+- [x] `test/core/export/*_test.dart` -- the CSV and JSON rows
+- [x] `test/features/export_sheet_test.dart` -- labels persisted, share and gallery calls through the fake, filenames, failure snackbars, no-EXIF check on the bytes
+- [x] `test/goldens/swatch_card_golden_test.dart` + PNGs -- the card preview at phone (400 dp) and tablet (1000 dp) sizes, with photo and without, plus a vertical strip
 
 **Acceptance Criteria:**
 - Given a photo swatch, when Card is exported with default labels, then the PNG shows the photo, one chip per entry with its pen number, and the footer, and matches the golden.
@@ -103,9 +104,41 @@ context:
 
 ## Implementation Notes
 
+- Labels are an `ExportLabel` enum in `lib/core/export/export_labels.dart`, stored in `app_settings.export_labels` as comma-separated names (default `number`, empty string = all off).
+- Strips use a fixed chip of 240 × 200 px with 24 px margins and 12 px gaps, so they grow with the entry count instead of squeezing chips into 1080 px. Strips have no footer.
+- A photo taller than the 1080 px cap is centre-cropped (no distortion). Label lines that would not fit in a chip are dropped rather than clipped; each line is single-line with an ellipsis.
+- The sheet hosts its own `ScaffoldMessenger` so snackbars show on top of the sheet, not behind it.
+- Each share writes into a fresh `<temp>/pigmento_export_*` folder that is deleted after the share call returns (share_plus copies the file into its own cache first on Android).
+- New thumbnails are encoded at up to 1080 px, but the decoded Extract photo is itself capped at `photoMaxLongSide` (1024), so new thumbnails are at most 1024 px in practice.
+- JSON dates are written as UTC ISO 8601 and parsed back to local time; the parsed swatch has id 0 and no thumbnail.
+- Goldens were recorded on Windows; the existing wheel goldens were recorded on Linux, so goldens differ by platform.
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+| # | Finding | Verdict | Route | Evidence |
+|---|---------|---------|-------|----------|
+| 1 | Snackbar on disposed sheet messenger after dismiss mid-export | medium | patch | `_snack` runs after awaits with no `mounted` guard; the messenger is the sheet's own and dies with it. |
+| 2 | Footer shows raw system id if exported before system loads | medium | patch | `ready` ignores `colorSystemProvider`; the fallback footer is `'<systemId>, colours approximate'`. |
+| 3 | Label toggle before stored labels load overwrites them | low | patch | `_storedLabels` is the default until the stream emits; chips are live meanwhile; one-line disable. |
+| 4 | Export ignores optimistic entries (e.g. delete in undo window) | medium | patch | Detail screen shows `_entries` (`_optimistic ?? swatch.entries`) but passes `swatch`. |
+| 5 | File name can end in dots after truncation / start with space after dot strip | low | patch | Order of trim and regex in `exportFileName`; direct correction. |
+| 6 | Real photo loader and `shouldRepaint` untested | medium | patch | Both test files override `exportPhotoLoaderProvider`; nothing calls `shouldRepaint`. |
+| 7 | `PlatformExporter` permission mapping untested | medium | defer | Needs gal channel mocking; better on device. |
+| 8 | Goldens recorded on Windows vs Linux wheel goldens | medium | defer | Pre-existing project-wide platform split. |
+| 9 | Very long strips/cards exceed 32768 clamp or GPU texture limit | maybe-false | defer | Clamp is real above ~129 entries; texture-limit failure needs a device with a small max texture size. |
+| 10 | Empty swatch exports a blank image | low | reject | Rare (last entry deleted) and the output is valid, not broken. |
+| 11 | Old 512 px thumbnails upscale; new ones cap at 1024 not 1080 | low | reject | Intent keeps existing thumbnails; 1024→1080 is a 1.05× stretch. |
+| 12 | CSV lacks note/system columns | false | reject | Columns are fixed by the frozen intent. |
+| 13 | CSV formula injection | low | reject | Fields are pencil codes/names from catalogue data; no import UI. |
+| 14 | JSON hex accepts whitespace/lowercase unnormalised | low | reject | Own exports are always `#RRGGBB`; no import UI. |
+| 15 | Errors swallowed without logging | low | reject | All paths surface a snackbar or a no-photo card; no named harm. |
+| 16 | `Icons.ios_share` vs `share_outlined` | low | reject | Cosmetic; both are Material icons. |
+| 17 | Gallery name via substring | false | reject | `exportFileName` always ends in `.png`; the substring is exact. |
+| 18 | CSV/JSON preview recomputed per rebuild | low | reject | A few entries; negligible cost. |
+| 19 | Spec logs empty / ACs unticked | false | reject | Logs are filled by this review step; deviations are in Implementation Notes. |
+| 20 | No tests for temp write / render failures | low | reject | Share failure path is covered by the same catch; extra seams add surface. |
 
 ## Design Notes
 

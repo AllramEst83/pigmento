@@ -6,6 +6,7 @@ import '../../app/routes.dart';
 import '../../core/model/color_system.dart';
 import '../../core/model/swatch.dart';
 import '../../data/swatches/swatch_repository.dart';
+import '../export/export_sheet.dart' show showExportSheet;
 import '../pencils/collection_providers.dart';
 import '../pencils/pencil_tile.dart' show colorFromHex;
 import '../wheel/wheel_screen.dart' show harmonyLabel;
@@ -56,7 +57,7 @@ Future<T?> guardedWrite<T>(
 }
 
 /// One saved swatch: rename, reorder, swap, note, delete entries,
-/// duplicate, delete and re-match. A pushed route at every width.
+/// duplicate, delete, re-match and export. A pushed route at every width.
 class SwatchDetailScreen extends ConsumerWidget {
   const SwatchDetailScreen({super.key, required this.id});
 
@@ -409,6 +410,26 @@ class _DetailState extends ConsumerState<_Detail> {
           ),
         ),
         actions: [
+          IconButton(
+            key: const ValueKey('swatch-export'),
+            tooltip: 'Export',
+            icon: const Icon(Icons.ios_share),
+            // What the screen shows, including edits still in flight.
+            onPressed: () => showExportSheet(
+              context,
+              Swatch(
+                id: swatch.id,
+                name: swatch.name,
+                createdAt: swatch.createdAt,
+                updatedAt: swatch.updatedAt,
+                systemId: swatch.systemId,
+                source: swatch.source,
+                harmonyType: swatch.harmonyType,
+                thumbnail: swatch.thumbnail,
+                entries: _entries,
+              ),
+            ),
+          ),
           IconButton(
             key: const ValueKey('swatch-duplicate'),
             tooltip: 'Duplicate',

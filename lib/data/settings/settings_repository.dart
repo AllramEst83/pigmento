@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/export/export_labels.dart';
 import '../../core/harmony/harmony_engine.dart' show WheelModel;
 import '../db/app_database.dart';
 
@@ -60,6 +61,32 @@ class SettingsRepository {
           hapticsEnabled: Value(enabled),
         ),
       );
+
+  /// The stored export labels, or [defaultExportLabels] when none are
+  /// stored.
+  Stream<Set<ExportLabel>> watchExportLabels() => _settingsQuery()
+      .watchSingleOrNull()
+      .map((row) => row?.exportLabels)
+      .distinct()
+      .map(
+        (stored) =>
+            stored == null ? defaultExportLabels : decodeExportLabels(stored),
+      );
+
+  Future<Set<ExportLabel>> exportLabels() async {
+    final stored = (await _settingsQuery().getSingleOrNull())?.exportLabels;
+    return stored == null ? defaultExportLabels : decodeExportLabels(stored);
+  }
+
+  /// Stores [labels], leaving every other setting untouched.
+  Future<void> setExportLabels(Set<ExportLabel> labels) => _db
+      .into(_db.appSettings)
+      .insertOnConflictUpdate(
+        AppSettingsCompanion(
+          id: const Value(_settingsId),
+          exportLabels: Value(encodeExportLabels(labels)),
+        ),
+      );
 }
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(
@@ -74,4 +101,9 @@ final wheelModelProvider = StreamProvider<WheelModel>(
 /// The persisted haptics flag (on by default).
 final hapticsEnabledProvider = StreamProvider<bool>(
   (ref) => ref.watch(settingsRepositoryProvider).watchHapticsEnabled(),
+);
+
+/// The persisted export labels (pen number only by default).
+final exportLabelsProvider = StreamProvider<Set<ExportLabel>>(
+  (ref) => ref.watch(settingsRepositoryProvider).watchExportLabels(),
 );

@@ -4,6 +4,7 @@ import 'package:drift/backends.dart';
 import 'package:drift/drift.dart' show OpeningDetails;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pigmento/core/export/export_labels.dart';
 import 'package:pigmento/core/harmony/harmony_engine.dart' show WheelModel;
 import 'package:pigmento/data/collection/collection_repository.dart';
 import 'package:pigmento/data/db/app_database.dart';
@@ -35,9 +36,9 @@ const _v1Schema = [
 ];
 
 void main() {
-  test('schema version is 4', () async {
+  test('schema version is 5', () async {
     final db = memoryDatabase();
-    expect(db.schemaVersion, 4);
+    expect(db.schemaVersion, 5);
     await db.close();
   });
 
@@ -126,6 +127,43 @@ void main() {
     await db.close();
   });
 
+  test(
+    'export labels default to the pen number with no settings row',
+    () async {
+      final db = memoryDatabase();
+      final repo = SettingsRepository(db);
+      expect(await repo.exportLabels(), {ExportLabel.number});
+      expect(await repo.watchExportLabels().first, {ExportLabel.number});
+      await db.close();
+    },
+  );
+
+  test('persists export labels without touching other settings', () async {
+    final db = memoryDatabase();
+    final settings = SettingsRepository(db);
+    await settings.setWheelModel(WheelModel.oklch);
+    await settings.setHapticsEnabled(false);
+
+    final seen = <Set<ExportLabel>>[];
+    final sub = settings.watchExportLabels().listen(seen.add);
+    await pumpEventQueue();
+    await settings.setExportLabels({ExportLabel.name, ExportLabel.hex});
+    await pumpEventQueue();
+    await settings.setExportLabels({});
+    await pumpEventQueue();
+    await sub.cancel();
+
+    expect(seen, [
+      {ExportLabel.number},
+      {ExportLabel.name, ExportLabel.hex},
+      <ExportLabel>{},
+    ]);
+    expect(await settings.exportLabels(), isEmpty);
+    expect(await settings.wheelModel(), WheelModel.oklch);
+    expect(await settings.hapticsEnabled(), isFalse);
+    await db.close();
+  });
+
   group('on disk', () {
     late Directory dir;
     late File file;
@@ -157,7 +195,25 @@ void main() {
       await db.close();
     });
 
-    test('v2 database migrates to v4 with haptics on; settings kept', () async {
+    test('export labels survive a restart', () async {
+      var db = AppDatabase(NativeDatabase(file));
+      await SettingsRepository(db).setExportLabels({
+        ExportLabel.name,
+        ExportLabel.rgb,
+        ExportLabel.lightness,
+      });
+      await db.close();
+
+      db = AppDatabase(NativeDatabase(file));
+      expect(await SettingsRepository(db).exportLabels(), {
+        ExportLabel.name,
+        ExportLabel.rgb,
+        ExportLabel.lightness,
+      });
+      await db.close();
+    });
+
+    test('v2 database migrates to v5 with haptics on; settings kept', () async {
       final v2 = NativeDatabase(
         file,
         setup: (raw) {
@@ -186,11 +242,11 @@ void main() {
       expect(await collections.activeSystemId(), supracolorId);
       expect((await collections.collection(supracolorId))!.baseSetId, 'box-40');
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.data.values.single, 4);
+      expect(version.data.values.single, 5);
       await db.close();
     });
 
-    test('v1 database migrates to v4 with RYB; collection untouched', () async {
+    test('v1 database migrates to v5 with RYB; collection untouched', () async {
       final v1 = NativeDatabase(
         file,
         setup: (raw) {
@@ -226,7 +282,7 @@ void main() {
       expect(collection.removed, ['001']);
       expect(collection.added, isEmpty);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.data.values.single, 4);
+      expect(version.data.values.single, 5);
       expect(await SettingsRepository(db).hapticsEnabled(), isTrue);
       await db.close();
     });

@@ -8,7 +8,7 @@ import 'package:image/image.dart' as img;
 import 'photo_loader.dart' show targetSize;
 
 /// Long side, in pixels, of a swatch thumbnail.
-const int thumbnailMaxLongSide = 512;
+const int thumbnailMaxLongSide = 1080;
 
 /// JPEG quality of a swatch thumbnail.
 const int thumbnailQuality = 85;

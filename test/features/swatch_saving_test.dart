@@ -166,7 +166,7 @@ void main() {
       expect(e.candidates, hasLength(3));
     }
 
-    // Its own thumbnail: at most 512 px, no EXIF, not the last photo.
+    // Its own thumbnail: at most thumbnailMaxLongSide px, no EXIF, not the last photo.
     expect(s.thumbnail, '${s.id}.jpg');
     final file = File('${dir.path}/swatches/${s.thumbnail}');
     final bytes = (await tester.runAsync(file.readAsBytes))!;

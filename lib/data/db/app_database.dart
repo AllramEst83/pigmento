@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/export/export_labels.dart';
 import '../../core/harmony/harmony_engine.dart' show HarmonyType, WheelModel;
 import '../../core/model/swatch.dart' show SwatchSource;
 
@@ -22,6 +23,11 @@ class AppSettings extends Table {
   /// Whether the wheel plays haptic ticks. Added in v3.
   BoolColumn get hapticsEnabled =>
       boolean().withDefault(const Constant(true))();
+
+  /// The labels exported cards and strips show, as stored by
+  /// `encodeExportLabels`. Added in v5.
+  TextColumn get exportLabels =>
+      text().withDefault(Constant(encodeExportLabels(defaultExportLabels)))();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -122,7 +128,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'pigmento'));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -136,6 +142,9 @@ class AppDatabase extends _$AppDatabase {
       if (from < 4) {
         await m.createTable(swatches);
         await m.createTable(swatchEntries);
+      }
+      if (from < 5) {
+        await m.addColumn(appSettings, appSettings.exportLabels);
       }
     },
   );

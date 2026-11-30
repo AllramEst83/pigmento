@@ -5,6 +5,7 @@ import 'package:drift/backends.dart';
 import 'package:drift/drift.dart' show OpeningDetails;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pigmento/core/export/export_labels.dart';
 import 'package:pigmento/core/harmony/harmony_engine.dart';
 import 'package:pigmento/core/model/swatch.dart';
 import 'package:pigmento/data/collection/collection_repository.dart';
@@ -30,6 +31,21 @@ const _v3Schema = [
   'CREATE TABLE "color_overrides" ("system_id" TEXT NOT NULL, '
       '"code" TEXT NOT NULL, "hex" TEXT NOT NULL, "source" TEXT NOT NULL, '
       'PRIMARY KEY ("system_id", "code"))',
+];
+
+/// The schema as shipped at version 4 (v3 plus the swatch tables).
+final _v4Schema = [
+  ..._v3Schema,
+  'CREATE TABLE "swatches" ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, '
+      '"name" TEXT NOT NULL, "created_at" INTEGER NOT NULL, '
+      '"updated_at" INTEGER NOT NULL, "system_id" TEXT NOT NULL, '
+      '"source" TEXT NOT NULL, "harmony_type" TEXT NULL, '
+      '"thumbnail" TEXT NULL)',
+  'CREATE TABLE "swatch_entries" ("swatch_id" INTEGER NOT NULL, '
+      '"position" INTEGER NOT NULL, "code" TEXT NOT NULL, '
+      '"name" TEXT NOT NULL, "hex" TEXT NOT NULL, "original_hex" TEXT NULL, '
+      '"note" TEXT NULL, "candidates" TEXT NOT NULL, '
+      'PRIMARY KEY ("swatch_id", "position"))',
 ];
 
 SwatchCandidate _cand(String code, double d) => SwatchCandidate(
@@ -369,7 +385,7 @@ void main() {
       await disk.close();
     });
 
-    test('v3 database migrates to v4; settings and collection kept', () async {
+    test('v3 database migrates to v5; settings and collection kept', () async {
       final v3 = NativeDatabase(
         file,
         setup: (raw) {
@@ -407,7 +423,7 @@ void main() {
       final version = await disk
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.data.values.single, 4);
+      expect(version.data.values.single, 5);
 
       // The new tables work.
       final swatches = SwatchRepository(disk, directory: () async => dir);
@@ -418,6 +434,68 @@ void main() {
         entries: _entries,
       );
       expect((await swatches.get(id))!.entries, _entries);
+      await disk.close();
+    });
+
+    test('v4 database migrates to v5; swatches and settings kept', () async {
+      final created = DateTime(2026, 11, 30, 14, 5);
+      final seconds = created.millisecondsSinceEpoch ~/ 1000;
+      final v4 = NativeDatabase(
+        file,
+        setup: (raw) {
+          for (final sql in _v4Schema) {
+            raw.execute(sql);
+          }
+          raw.execute(
+            "INSERT INTO app_settings "
+            "(id, active_system_id, wheel_model, haptics_enabled) "
+            "VALUES (1, '$supracolorId', 'oklch', 0)",
+          );
+          raw.execute(
+            "INSERT INTO swatches (id, name, created_at, updated_at, "
+            "system_id, source, harmony_type, thumbnail) VALUES "
+            "(7, 'Old', $seconds, $seconds, '$supracolorId', 'photo', "
+            "NULL, '7.jpg')",
+          );
+          raw.execute(
+            "INSERT INTO swatch_entries (swatch_id, position, code, name, "
+            "hex, original_hex, note, candidates) VALUES "
+            "(7, 0, '001', 'White', '#FFFFFF', '#FAFAFA', 'n', '[]')",
+          );
+          raw.execute('PRAGMA user_version = 4');
+        },
+      );
+      await v4.ensureOpen(_NoMigrationUser(4));
+      await v4.close();
+
+      final disk = AppDatabase(NativeDatabase(file));
+      final settings = SettingsRepository(disk);
+      expect(await settings.wheelModel(), WheelModel.oklch);
+      expect(await settings.hapticsEnabled(), isFalse);
+      expect(await settings.exportLabels(), defaultExportLabels);
+      final swatch = (await SwatchRepository(
+        disk,
+        directory: () async => dir,
+      ).get(7))!;
+      expect(swatch.name, 'Old');
+      expect(swatch.createdAt, created);
+      expect(swatch.thumbnail, '7.jpg');
+      expect(
+        swatch.entries.single,
+        const SwatchEntry(
+          code: '001',
+          name: 'White',
+          hex: '#FFFFFF',
+          originalHex: '#FAFAFA',
+          note: 'n',
+        ),
+      );
+      final version = await disk
+          .customSelect('PRAGMA user_version')
+          .getSingle();
+      expect(version.data.values.single, 5);
+      await settings.setExportLabels({ExportLabel.hex});
+      expect(await settings.exportLabels(), {ExportLabel.hex});
       await disk.close();
     });
   });

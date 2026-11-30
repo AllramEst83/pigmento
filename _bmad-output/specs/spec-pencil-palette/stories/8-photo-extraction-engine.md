@@ -3,7 +3,7 @@ title: 'Photo extraction engine'
 type: 'feature'
 created: '2026-11-30'
 status: 'done'
-baseline_commit: 'd40f9049e2a5cd4ffef0558d2018f1556fe4e98c'
+baseline_commit: '2d4d5bd82f08150eb6a3a94e15aa8326a3ec9301'
 route: 'dispatch'
 review_loop_iteration: 0
 context:

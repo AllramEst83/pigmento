@@ -222,7 +222,7 @@ class ExtractState {
 }
 
 /// What came of picking a photo.
-enum PickOutcome { picked, cancelled, unreadable }
+enum PickOutcome { picked, cancelled, unreadable, denied }
 
 /// What came of tapping the photo.
 enum TapOutcome { added, whiteBalanced, overLimit, ignored }
@@ -393,6 +393,8 @@ class ExtractController extends Notifier<ExtractState> {
       final cropped = await source.crop(path);
       if (!ref.mounted) return PickOutcome.cancelled;
       bytes = await source.read(cropped ?? path);
+    } on PhotoAccessDenied {
+      return PickOutcome.denied;
     } on Object {
       return PickOutcome.unreadable;
     }

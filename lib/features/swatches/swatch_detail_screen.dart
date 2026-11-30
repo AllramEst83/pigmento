@@ -13,6 +13,13 @@ import '../wheel/wheel_screen.dart' show harmonyLabel;
 import 'save_swatch_dialog.dart';
 import 'swatch_builders.dart';
 import 'swatch_card.dart';
+import '../../ui/components/approx_note.dart';
+import '../../ui/components/empty_state.dart';
+import '../../ui/components/notice_banner.dart';
+import '../../ui/components/pencil_swatch.dart';
+import '../../ui/context_ext.dart';
+import '../../ui/tokens/pigmento_text.dart';
+import '../../ui/tokens/pigmento_tokens.dart';
 
 /// Shown for an id with no swatch.
 const String swatchNotFoundText = 'This swatch no longer exists';
@@ -74,7 +81,11 @@ class SwatchDetailScreen extends ConsumerWidget {
       AsyncValue(:final value?) => _Detail(swatch: value),
       AsyncError(:final error) => _Frame(
         title: 'Swatch',
-        child: Center(child: Text('Could not load the swatch: $error')),
+        child: EmptyState.error(
+          title: 'Could not load the swatch',
+          error: error,
+          onRetry: id == null ? null : () => ref.invalidate(swatchProvider(id)),
+        ),
       ),
       AsyncData() => const _Frame(
         title: 'Swatch',
@@ -82,7 +93,7 @@ class SwatchDetailScreen extends ConsumerWidget {
       ),
       _ => const _Frame(
         title: 'Swatch',
-        child: Center(child: CircularProgressIndicator()),
+        child: SkeletonList(label: 'Loading the swatch…'),
       ),
     };
   }
@@ -119,6 +130,9 @@ class _DetailState extends ConsumerState<_Detail> {
   /// Stable keys of the shown entries, so a tile keeps its key when moved.
   late List<int> _keys;
   int _nextKey = 0;
+
+  /// The entry whose swap row is open, if any.
+  int? _swapOpen;
 
   /// Writes in flight, and whether the next stream value should replace
   /// [_optimistic] (every write has finished).
@@ -327,52 +341,18 @@ class _DetailState extends ConsumerState<_Detail> {
     }
   }
 
+  /// Opens (or closes) the inline swap row under entry [index].
   Future<void> _openSwap(int index) async {
+    if (index >= _entries.length) return;
+    setState(() => _swapOpen = _swapOpen == index ? null : index);
+  }
+
+  Future<void> _swap(int index, SwatchCandidate chosen) async {
     final entries = _entries;
     if (index >= entries.length) return;
-    final entry = entries[index];
-    final id = swatch.id;
-    final chosen = await showModalBottomSheet<SwatchCandidate>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (sheetContext) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(
-                  'Swap ${entry.code} for',
-                  style: Theme.of(sheetContext).textTheme.titleMedium,
-                ),
-              ),
-              if (entry.candidates.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text('No other pencils were matched'),
-                ),
-              for (final (i, c) in entry.candidates.indexed)
-                ListTile(
-                  key: ValueKey('swap-candidate-${i + 1}'),
-                  leading: _ColourBox(hex: c.hex, size: 40),
-                  title: Text('${c.code} ${c.name}'),
-                  subtitle: Text('ΔE ${c.deltaE.toStringAsFixed(1)}'),
-                  selected: c.code == entry.code,
-                  trailing: c.code == entry.code
-                      ? const Icon(Icons.check)
-                      : null,
-                  onTap: () => Navigator.of(sheetContext).pop(c),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (chosen == null || chosen.code == entry.code || !mounted) return;
-    await _write(() => _repo.swapEntry(id, index, chosen));
+    setState(() => _swapOpen = null);
+    if (chosen.code == entries[index].code) return;
+    await _write(() => _repo.swapEntry(swatch.id, index, chosen));
   }
 
   Future<String?> _editNote(String? note) => showDialog<String>(
@@ -384,7 +364,27 @@ class _DetailState extends ConsumerState<_Detail> {
   Widget build(BuildContext context) {
     final notOwned = watchNotOwned(ref, swatch);
     final entries = _entries;
-    final header = _Header(swatch: swatch, onRematch: _rematch);
+    final header = _Header(
+      swatch: swatch,
+      entries: entries,
+      notOwned: notOwned,
+      onRematch: _rematch,
+      // What the screen shows, including edits still in flight.
+      onExport: () => showExportSheet(
+        context,
+        Swatch(
+          id: swatch.id,
+          name: swatch.name,
+          createdAt: swatch.createdAt,
+          updatedAt: swatch.updatedAt,
+          systemId: swatch.systemId,
+          source: swatch.source,
+          harmonyType: swatch.harmonyType,
+          thumbnail: swatch.thumbnail,
+          entries: _entries,
+        ),
+      ),
+    );
     return Scaffold(
       appBar: AppBar(
         primary: false,
@@ -410,26 +410,6 @@ class _DetailState extends ConsumerState<_Detail> {
           ),
         ),
         actions: [
-          IconButton(
-            key: const ValueKey('swatch-export'),
-            tooltip: 'Export',
-            icon: const Icon(Icons.ios_share),
-            // What the screen shows, including edits still in flight.
-            onPressed: () => showExportSheet(
-              context,
-              Swatch(
-                id: swatch.id,
-                name: swatch.name,
-                createdAt: swatch.createdAt,
-                updatedAt: swatch.updatedAt,
-                systemId: swatch.systemId,
-                source: swatch.source,
-                harmonyType: swatch.harmonyType,
-                thumbnail: swatch.thumbnail,
-                entries: _entries,
-              ),
-            ),
-          ),
           IconButton(
             key: const ValueKey('swatch-duplicate'),
             tooltip: 'Duplicate',
@@ -457,6 +437,10 @@ class _DetailState extends ConsumerState<_Detail> {
           : ReorderableListView.builder(
               key: const ValueKey('swatch-entries'),
               header: header,
+              footer: const Padding(
+                padding: EdgeInsets.all(Space.s4),
+                child: ApproxNote(),
+              ),
               buildDefaultDragHandles: false,
               padding: const EdgeInsets.only(bottom: 24),
               itemCount: entries.length,
@@ -467,7 +451,9 @@ class _DetailState extends ConsumerState<_Detail> {
                 count: entries.length,
                 entry: entries[i],
                 notOwned: notOwned.contains(entries[i].code),
+                swapOpen: _swapOpen == i,
                 onTap: () => _openSwap(i),
+                onSwap: (c) => _swap(i, c),
                 onAction: (a) => _onAction(i, a),
               ),
             ),
@@ -476,10 +462,19 @@ class _DetailState extends ConsumerState<_Detail> {
 }
 
 class _Header extends ConsumerWidget {
-  const _Header({required this.swatch, required this.onRematch});
+  const _Header({
+    required this.swatch,
+    required this.entries,
+    required this.notOwned,
+    required this.onRematch,
+    required this.onExport,
+  });
 
   final Swatch swatch;
+  final List<SwatchEntry> entries;
+  final Set<String> notOwned;
   final VoidCallback onRematch;
+  final VoidCallback onExport;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -497,17 +492,24 @@ class _Header extends ConsumerWidget {
     final kind = swatch.harmonyType == null
         ? sourceLabel(swatch.source)
         : '${harmonyLabel(swatch.harmonyType)} harmony';
+    final rematch = OutlinedButton.icon(
+      key: const ValueKey('swatch-rematch'),
+      onPressed: canRematch ? onRematch : null,
+      icon: const Icon(Icons.autorenew),
+      label: const Text('Re-match to my pencils'),
+    );
+    final missing = sameSystem ? notOwned.length : 0;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (thumbnail != null)
             Padding(
-              padding: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.only(bottom: Space.s3),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(Radii.sm),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxHeight: 200),
                   child: Image.file(
@@ -520,6 +522,8 @@ class _Header extends ConsumerWidget {
                 ),
               ),
             ),
+          if (entries.isNotEmpty) _PaperHero(entries: entries),
+          const SizedBox(height: Space.s3),
           Text(
             '$kind · ${formatDate(swatch.createdAt)} · '
             '${colourCount(swatch.entries.length)}',
@@ -531,24 +535,38 @@ class _Header extends ConsumerWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 12),
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
-            runSpacing: 4,
-            children: [
-              FilledButton.tonalIcon(
-                key: const ValueKey('swatch-rematch'),
-                onPressed: canRematch ? onRematch : null,
-                icon: const Icon(Icons.autorenew),
-                label: const Text('Re-match to my pencils'),
+          if (!sameSystem)
+            Text(
+              madeWithText(systemName),
+              key: const ValueKey('made-with'),
+              style: theme.textTheme.bodySmall,
+            ),
+          const SizedBox(height: Space.s3),
+          if (missing > 0)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.s3),
+              child: NoticeBanner(
+                key: const ValueKey('not-owned-banner'),
+                kind: NoticeKind.notOwned,
+                lead: missing == 1 ? '1 pencil' : '$missing pencils',
+                body: missing == 1
+                    ? 'is no longer in your collection.'
+                    : 'are no longer in your collection.',
+                action: rematch,
               ),
-              if (!sameSystem)
-                Text(
-                  madeWithText(systemName),
-                  key: const ValueKey('made-with'),
-                  style: theme.textTheme.bodySmall,
-                ),
+            ),
+          Wrap(
+            spacing: Space.s3,
+            runSpacing: Space.s2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              FilledButton.icon(
+                key: const ValueKey('swatch-export'),
+                onPressed: entries.isEmpty ? null : onExport,
+                icon: const Icon(Icons.ios_share),
+                label: const Text('Export'),
+              ),
+              if (missing == 0) rematch,
             ],
           ),
         ],
@@ -557,22 +575,59 @@ class _Header extends ConsumerWidget {
   }
 }
 
-class _ColourBox extends StatelessWidget {
-  const _ColourBox({required this.hex, this.size = 48});
+/// The swatch's pencils on a white paper mat, as they would print: the one
+/// place on screen a pencil colour sits on white. Pen numbers sit under the
+/// colours, never on them.
+class _PaperHero extends StatelessWidget {
+  const _PaperHero({required this.entries});
 
-  final String hex;
-  final double size;
+  final List<SwatchEntry> entries;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      color: colorFromHex(hex),
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final p = context.pigmento;
+    return ExcludeSemantics(
+      child: Container(
+        key: const ValueKey('paper-hero'),
+        padding: const EdgeInsets.all(Space.s3),
+        decoration: BoxDecoration(
+          color: p.paper,
+          borderRadius: BorderRadius.circular(Radii.sm),
+          border: Border.all(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
+        ),
+        child: Row(
+          children: [
+            for (final (i, e) in entries.indexed) ...[
+              if (i > 0) const SizedBox(width: 2),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      height: Sizes.swatchLg,
+                      child: ColoredBox(color: colorFromHex(e.hex)),
+                    ),
+                    const SizedBox(height: Space.s1),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        e.code,
+                        style: PigmentoText.dataSmall.copyWith(
+                          color: p.onPaper,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _EntryTile extends StatelessWidget {
@@ -582,7 +637,9 @@ class _EntryTile extends StatelessWidget {
     required this.count,
     required this.entry,
     required this.notOwned,
+    required this.swapOpen,
     required this.onTap,
+    required this.onSwap,
     required this.onAction,
   });
 
@@ -590,114 +647,241 @@ class _EntryTile extends StatelessWidget {
   final int count;
   final SwatchEntry entry;
   final bool notOwned;
+  final bool swapOpen;
   final VoidCallback onTap;
+  final ValueChanged<SwatchCandidate> onSwap;
   final ValueChanged<_EntryAction> onAction;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
+    final scheme = theme.colorScheme;
+    final p = context.pigmento;
+    final muted = PigmentoText.dataSmall.copyWith(
+      color: scheme.onSurfaceVariant,
     );
-    return Material(
-      color: theme.colorScheme.surface,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 56,
-                height: 48,
-                child: Stack(
-                  children: [
-                    _ColourBox(hex: entry.hex),
-                    if (entry.originalHex case final original?)
-                      Positioned(
-                        right: 0,
-                        bottom: 0,
-                        child: Tooltip(
-                          message: 'Matched colour $original',
-                          child: _ColourBox(hex: original, size: 20),
-                        ),
-                      ),
-                  ],
-                ),
+    final original = entry.originalHex;
+    final row = InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
+        child: Row(
+          children: [
+            Tooltip(
+              message: original == null ? '' : 'Matched colour $original',
+              child: PencilSwatch(
+                color: colorFromHex(entry.hex),
+                photoColor: original == null ? null : colorFromHex(original),
+                state: notOwned
+                    ? PencilSwatchState.notOwned
+                    : PencilSwatchState.normal,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${entry.code} ${entry.name}',
-                      style: theme.textTheme.titleSmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Wrap(
-                      spacing: 8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text.rich(
+                    TextSpan(
                       children: [
-                        Text(entry.hex, style: muted),
-                        if (notOwned)
-                          NotOwnedBadge(
-                            key: ValueKey('entry-not-owned-$index'),
-                          ),
+                        TextSpan(
+                          text: entry.code,
+                          style: PigmentoText.dataMedium,
+                        ),
+                        TextSpan(text: ' ${entry.name}'),
                       ],
                     ),
-                    if (entry.note case final note?)
-                      Text(
-                        note,
-                        key: ValueKey('entry-note-$index'),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontStyle: FontStyle.italic,
-                        ),
+                    style: theme.textTheme.titleSmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Wrap(
+                    spacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(entry.hex, style: muted),
+                      if (notOwned)
+                        NotOwnedBadge(key: ValueKey('entry-not-owned-$index')),
+                    ],
+                  ),
+                  if (entry.note case final note?)
+                    Text(
+                      note,
+                      key: ValueKey('entry-note-$index'),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontStyle: FontStyle.italic,
                       ),
-                  ],
+                    ),
+                ],
+              ),
+            ),
+            PopupMenuButton<_EntryAction>(
+              key: ValueKey('entry-menu-$index'),
+              tooltip: 'Actions for ${entry.code}',
+              onSelected: onAction,
+              itemBuilder: (_) => [
+                const PopupMenuItem(
+                  value: _EntryAction.swap,
+                  child: Text('Swap pencil'),
+                ),
+                PopupMenuItem(
+                  value: _EntryAction.note,
+                  child: Text(entry.note == null ? 'Add note' : 'Edit note'),
+                ),
+                PopupMenuItem(
+                  value: _EntryAction.moveUp,
+                  enabled: index > 0,
+                  child: const Text('Move up'),
+                ),
+                PopupMenuItem(
+                  value: _EntryAction.moveDown,
+                  enabled: index < count - 1,
+                  child: const Text('Move down'),
+                ),
+                const PopupMenuItem(
+                  value: _EntryAction.delete,
+                  child: Text('Delete'),
+                ),
+              ],
+            ),
+            ReorderableDragStartListener(
+              index: index,
+              child: const SizedBox.square(
+                dimension: 48,
+                child: Icon(
+                  Icons.drag_indicator,
+                  semanticLabel: 'Drag to reorder',
                 ),
               ),
-              PopupMenuButton<_EntryAction>(
-                key: ValueKey('entry-menu-$index'),
-                tooltip: 'Actions for ${entry.code}',
-                onSelected: onAction,
-                itemBuilder: (_) => [
-                  const PopupMenuItem(
-                    value: _EntryAction.swap,
-                    child: Text('Swap pencil'),
+            ),
+          ],
+        ),
+      ),
+    );
+    return Material(
+      color: notOwned ? p.warningContainer : scheme.surface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          row,
+          if (swapOpen) _SwapRow(entry: entry, onSwap: onSwap),
+        ],
+      ),
+    );
+  }
+}
+
+/// The inline swap row under an entry: its matched candidates side by side,
+/// the current pencil outlined in `primary`, each with its ΔE.
+class _SwapRow extends StatelessWidget {
+  const _SwapRow({required this.entry, required this.onSwap});
+
+  final SwatchEntry entry;
+  final ValueChanged<SwatchCandidate> onSwap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return ColoredBox(
+      key: const ValueKey('swap-row'),
+      color: scheme.surfaceContainerLow,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Swap ${entry.code} for'.toUpperCase(),
+              style: theme.textTheme.labelSmall!.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: Space.s2),
+            if (entry.candidates.isEmpty)
+              const Text('No other pencils were matched')
+            else
+              Wrap(
+                spacing: Space.s2,
+                runSpacing: Space.s2,
+                children: [
+                  for (final (i, c) in entry.candidates.indexed)
+                    _SwapChoice(
+                      key: ValueKey('swap-candidate-${i + 1}'),
+                      candidate: c,
+                      current: c.code == entry.code,
+                      onTap: () => onSwap(c),
+                    ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SwapChoice extends StatelessWidget {
+  const _SwapChoice({
+    super.key,
+    required this.candidate,
+    required this.current,
+    required this.onTap,
+  });
+
+  final SwatchCandidate candidate;
+  final bool current;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final c = candidate;
+    return Semantics(
+      button: true,
+      selected: current,
+      label: '${c.code} ${c.name}, delta E ${c.deltaE.toStringAsFixed(1)}',
+      excludeSemantics: true,
+      child: Material(
+        color: scheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.md),
+          side: BorderSide(
+            color: current ? scheme.primary : scheme.outlineVariant,
+            width: current ? 2 : 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Sizes.touch),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(6, 6, 10, 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  PencilSwatch(
+                    color: colorFromHex(c.hex),
+                    size: Sizes.swatchSm,
                   ),
-                  PopupMenuItem(
-                    value: _EntryAction.note,
-                    child: Text(entry.note == null ? 'Add note' : 'Edit note'),
-                  ),
-                  PopupMenuItem(
-                    value: _EntryAction.moveUp,
-                    enabled: index > 0,
-                    child: const Text('Move up'),
-                  ),
-                  PopupMenuItem(
-                    value: _EntryAction.moveDown,
-                    enabled: index < count - 1,
-                    child: const Text('Move down'),
-                  ),
-                  const PopupMenuItem(
-                    value: _EntryAction.delete,
-                    child: Text('Delete'),
+                  const SizedBox(width: Space.s2),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(c.code, style: PigmentoText.dataMedium),
+                      Text(
+                        'ΔE ${c.deltaE.toStringAsFixed(1)}',
+                        style: PigmentoText.dataSmall.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-              ReorderableDragStartListener(
-                index: index,
-                child: const SizedBox.square(
-                  dimension: 48,
-                  child: Icon(
-                    Icons.drag_handle,
-                    semanticLabel: 'Drag to reorder',
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

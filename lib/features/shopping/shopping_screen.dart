@@ -1,6 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../ui/components/empty_state.dart';
+import '../../ui/components/pencil_swatch.dart';
+import '../../ui/tokens/pigmento_text.dart';
+
 import '../../core/shopping/shopping_list.dart';
 import '../../data/collection/collection_repository.dart';
 import '../pencils/collection_providers.dart';
@@ -68,9 +72,10 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     final list = ref.watch(shoppingListProvider);
     final hasTargets = ref.watch(shoppingTargetsProvider).isNotEmpty;
     final Widget body = switch (list) {
-      AsyncError(:final error) => _Message(
+      AsyncError(:final error) => EmptyState.error(
         title: 'Could not build the list',
-        text: '$error',
+        error: error,
+        onRetry: () => ref.invalidate(shoppingListProvider),
       ),
       AsyncData(:final value) when !hasTargets || value.isEmpty =>
         hasTargets
@@ -84,7 +89,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
                 text: noTargetsText,
               ),
       AsyncData(:final value) => _SuggestionList(suggestions: value),
-      _ => const Center(child: CircularProgressIndicator()),
+      _ => const SkeletonList(label: 'Building the list…'),
     };
     return Scaffold(
       appBar: AppBar(primary: false, title: const Text('Shopping list')),
@@ -101,40 +106,11 @@ class _Message extends StatelessWidget {
   final String? text;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon case final icon?)
-                Icon(icon, size: 48, color: theme.colorScheme.primary),
-              const SizedBox(height: 16),
-              Text(
-                title,
-                style: theme.textTheme.titleMedium,
-                textAlign: TextAlign.center,
-              ),
-              if (text case final text?) ...[
-                const SizedBox(height: 8),
-                Text(
-                  text,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => EmptyState(
+    icon: Icon(icon ?? Icons.shopping_cart_outlined),
+    title: title,
+    body: text,
+  );
 }
 
 class _SuggestionList extends StatelessWidget {
@@ -234,16 +210,11 @@ class _SuggestionRow extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(
             children: [
-              ExcludeSemantics(
-                child: Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: colorFromHex(item.hex),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: theme.colorScheme.outlineVariant),
-                  ),
-                ),
+              // Not owned yet: hollow and dashed, as on My pencils.
+              PencilSwatch(
+                key: ValueKey('shopping-swatch-${item.code}'),
+                color: colorFromHex(item.hex),
+                state: PencilSwatchState.missing,
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -251,14 +222,22 @@ class _SuggestionRow extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '${item.code} ${item.name}',
-                        style: theme.textTheme.titleMedium,
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: item.code,
+                              style: PigmentoText.dataMedium,
+                            ),
+                            TextSpan(text: ' ${item.name}'),
+                          ],
+                        ),
+                        style: theme.textTheme.titleSmall,
                       ),
                       Text(
                         'Improves ${_colourCount(count)} · '
                         '${improvementText(suggestion)}',
-                        style: theme.textTheme.bodyMedium?.copyWith(
+                        style: PigmentoText.dataSmall.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),

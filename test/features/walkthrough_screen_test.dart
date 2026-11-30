@@ -87,7 +87,8 @@ void main() {
         );
 
         // Back returns to the tab.
-        await tester.pageBack();
+        // The walkthrough always closes from its top-left Close button.
+        await tester.tap(find.byTooltip('Close'));
         await tester.pumpAndSettle();
         expect(find.byType(WalkthroughScreen), findsNothing);
       });

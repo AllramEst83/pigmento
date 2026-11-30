@@ -104,18 +104,21 @@ void main() {
     for (final (w, h) in [(400.0, 800.0), (1000.0, 800.0)]) {
       await pumpWheel(tester, memoryDatabase(), width: w, height: h);
       final square = tester.getSize(find.byKey(const ValueKey('wheel-square')));
-      final area = tester.getSize(
-        find.ancestor(
-          of: find.byKey(const ValueKey('wheel-square')),
-          matching: find.byType(LayoutBuilder),
-        ),
-      );
+      // The wheel's own pane (the nearest LayoutBuilder): side panels on
+      // wider windows take the rest.
+      final pane = find
+          .ancestor(
+            of: find.byKey(const ValueKey('wheel-square')),
+            matching: find.byType(LayoutBuilder),
+          )
+          .first;
+      final area = tester.getSize(pane);
       expect(square.width, square.height);
       expect(square.width, area.shortestSide);
       final centre = tester.getCenter(
         find.byKey(const ValueKey('wheel-square')),
       );
-      expect(centre.dx, closeTo(w / 2, 0.01));
+      expect(centre.dx, closeTo(tester.getCenter(pane).dx, 0.01));
     }
   });
 

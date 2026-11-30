@@ -37,9 +37,9 @@ const _v1Schema = [
 ];
 
 void main() {
-  test('schema version is 7', () async {
+  test('schema version is 8', () async {
     final db = memoryDatabase();
-    expect(db.schemaVersion, 7);
+    expect(db.schemaVersion, 8);
     await db.close();
   });
 
@@ -215,6 +215,18 @@ void main() {
     await db.close();
   });
 
+  test('the theme defaults to graphite_dark and persists alone', () async {
+    final db = memoryDatabase();
+    final settings = SettingsRepository(db);
+    expect(await settings.themeId(), 'graphite_dark');
+    expect(await settings.watchThemeId().first, 'graphite_dark');
+    await settings.setHapticsEnabled(false);
+    await settings.setThemeId('system');
+    expect(await settings.themeId(), 'system');
+    expect(await settings.hapticsEnabled(), isFalse);
+    await db.close();
+  });
+
   group('on disk', () {
     late Directory dir;
     late File file;
@@ -264,6 +276,16 @@ void main() {
       await db.close();
     });
 
+    test('the theme survives a restart', () async {
+      var db = AppDatabase(NativeDatabase(file));
+      await SettingsRepository(db).setThemeId('graphite_light');
+      await db.close();
+
+      db = AppDatabase(NativeDatabase(file));
+      expect(await SettingsRepository(db).themeId(), 'graphite_light');
+      await db.close();
+    });
+
     test('the PDF page size survives a restart', () async {
       var db = AppDatabase(NativeDatabase(file));
       await SettingsRepository(db).setPdfPageSize(PdfPageSize.a5);
@@ -274,7 +296,7 @@ void main() {
       await db.close();
     });
 
-    test('v2 database migrates to v7 with haptics on; settings kept', () async {
+    test('v2 database migrates to v8 with haptics on; settings kept', () async {
       final v2 = NativeDatabase(
         file,
         setup: (raw) {
@@ -302,15 +324,16 @@ void main() {
       expect(await settings.pdfPageSize(), PdfPageSize.a4);
       // Onboarded before the walkthrough existed: it must not pop up.
       expect(await settings.walkthroughShown(), isTrue);
+      expect(await settings.themeId(), 'graphite_dark');
       final collections = CollectionRepository(db, testSystems());
       expect(await collections.activeSystemId(), supracolorId);
       expect((await collections.collection(supracolorId))!.baseSetId, 'box-40');
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.data.values.single, 7);
+      expect(version.data.values.single, 8);
       await db.close();
     });
 
-    test('v1 database migrates to v7 with RYB; collection untouched', () async {
+    test('v1 database migrates to v8 with RYB; collection untouched', () async {
       final v1 = NativeDatabase(
         file,
         setup: (raw) {
@@ -346,7 +369,7 @@ void main() {
       expect(collection.removed, ['001']);
       expect(collection.added, isEmpty);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.data.values.single, 7);
+      expect(version.data.values.single, 8);
       expect(await SettingsRepository(db).hapticsEnabled(), isTrue);
       await db.close();
     });

@@ -42,20 +42,68 @@ void showExtractSnackBar(BuildContext context, String message) {
     ..showSnackBar(SnackBar(content: Text(message)));
 }
 
-/// Picks a photo from [origin] and reports an unreadable one.
+/// Title of the state shown when Android denies the camera or photos.
+String accessDeniedTitle(PhotoOrigin origin) => switch (origin) {
+  PhotoOrigin.camera => "Pigmento can't use the camera",
+  PhotoOrigin.gallery => "Pigmento can't open your photos",
+};
+
+/// Body of the access-denied state.
+const String accessDeniedBody =
+    'Allow access in Android settings, or choose from the gallery.';
+
+/// The origin whose permission was denied on the last pick, shown as a
+/// state on the empty Extract screen; null otherwise.
+final photoAccessDeniedProvider =
+    NotifierProvider<PhotoAccessDeniedNotifier, PhotoOrigin?>(
+      PhotoAccessDeniedNotifier.new,
+    );
+
+class PhotoAccessDeniedNotifier extends Notifier<PhotoOrigin?> {
+  @override
+  PhotoOrigin? build() => null;
+
+  void set(PhotoOrigin? origin) => state = origin;
+}
+
+/// Picks a photo from [origin] and reports an unreadable one or a denied
+/// permission.
 Future<void> pickPhoto(
   BuildContext context,
   WidgetRef ref,
   PhotoOrigin origin,
 ) async {
   final messenger = ScaffoldMessenger.of(context);
+  final denied = ref.read(photoAccessDeniedProvider.notifier);
+  final hadPhoto = ref.read(extractControllerProvider).photo != null;
   final outcome = await ref
       .read(extractControllerProvider.notifier)
       .pick(origin);
-  if (outcome == PickOutcome.unreadable) {
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text(unreadableMessage)));
+  switch (outcome) {
+    case PickOutcome.unreadable:
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text(unreadableMessage)));
+    case PickOutcome.denied:
+      if (hadPhoto) {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(accessDeniedTitle(origin)),
+              action: const SnackBarAction(
+                label: 'Open settings',
+                onPressed: openAppSettings,
+              ),
+            ),
+          );
+      } else {
+        denied.set(origin);
+      }
+    case PickOutcome.picked:
+      denied.set(null);
+    case PickOutcome.cancelled:
+      break;
   }
 }
 
@@ -98,11 +146,19 @@ class ExtractControls extends ConsumerWidget {
     super.key,
     this.inSheet = false,
     this.scrollController,
+    this.header,
+    this.onArmNeutralSpot,
   });
 
-  /// Shown in the compact bottom sheet: arming the neutral spot closes it
-  /// so the photo can be tapped.
+  /// Shown in the compact sheet.
   final bool inSheet;
+
+  /// Shown above the controls (the compact sheet's peek header).
+  final Widget? header;
+
+  /// Called when the neutral spot is armed in the sheet, so the sheet can
+  /// get out of the photo's way.
+  final VoidCallback? onArmNeutralSpot;
 
   /// The sheet's scroll controller, so dragging the content also drags the
   /// sheet (and closes it once dragged down from the top).
@@ -117,7 +173,15 @@ class ExtractControls extends ConsumerWidget {
 
     Widget heading(String text) => Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-      child: Text(text, style: theme.textTheme.titleSmall),
+      child: Semantics(
+        header: true,
+        child: Text(
+          text.toUpperCase(),
+          style: theme.textTheme.labelSmall!.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
     );
 
     return ListView(
@@ -126,6 +190,7 @@ class ExtractControls extends ConsumerWidget {
       shrinkWrap: scrollController == null,
       padding: const EdgeInsets.only(bottom: 16),
       children: [
+        ?header,
         const Padding(
           padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: PhotoButtons(),
@@ -204,7 +269,7 @@ class ExtractControls extends ConsumerWidget {
               ? null
               : (on) {
                   controller.setPickingWhiteBalance(on);
-                  if (on && inSheet) Navigator.of(context).pop();
+                  if (on && inSheet) onArmNeutralSpot?.call();
                 },
         ),
         if (settings.whiteBalance != null)

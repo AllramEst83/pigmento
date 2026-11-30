@@ -246,6 +246,32 @@ class WheelHarmonyTypeNotifier extends Notifier<HarmonyType?> {
   void set(HarmonyType? type) => state = type;
 }
 
+/// The analogous spread in degrees (15–45, default 30), set by the slider
+/// under the harmony chips. Kept in memory for the session.
+final wheelAnalogousSpreadProvider =
+    NotifierProvider<WheelAnalogousSpreadNotifier, double>(
+      WheelAnalogousSpreadNotifier.new,
+    );
+
+class WheelAnalogousSpreadNotifier extends Notifier<double> {
+  @override
+  double build() => defaultAnalogousSpread;
+
+  void set(double degrees) => state = degrees.clamp(15, 45).toDouble();
+}
+
+/// The number of monochromatic steps (3–5, default 3).
+final wheelMonoStepsProvider = NotifierProvider<WheelMonoStepsNotifier, int>(
+  WheelMonoStepsNotifier.new,
+);
+
+class WheelMonoStepsNotifier extends Notifier<int> {
+  @override
+  int build() => defaultMonoSteps;
+
+  void set(int steps) => state = steps.clamp(3, 5);
+}
+
 /// The harmony base: the selection, held still while the wheel moves so the
 /// overlay never changes mid-spin.
 final wheelHarmonyBaseProvider = Provider<WheelSlot?>((ref) {
@@ -285,6 +311,8 @@ final wheelHarmonyProvider = Provider<HarmonyResult?>((ref) {
     type,
     Matcher(palette),
     model: model,
+    analogousSpread: ref.watch(wheelAnalogousSpreadProvider),
+    monoSteps: ref.watch(wheelMonoStepsProvider),
   );
 });
 

@@ -1,6 +1,9 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../ui/tokens/glyphs.dart';
+import '../../ui/tokens/pigmento_tokens.dart';
+
 import '../../app/routes.dart';
 import 'walkthrough_content.dart';
 
@@ -57,13 +60,12 @@ class _WalkthroughScreenState extends State<WalkthroughScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Walkthrough'),
-          leading: context.canPop()
-              ? null
-              : IconButton(
-                  tooltip: 'Close',
-                  icon: const Icon(Icons.close),
-                  onPressed: _close,
-                ),
+          // Always a close button, top left.
+          leading: IconButton(
+            tooltip: 'Close',
+            icon: const Icon(Icons.close),
+            onPressed: _close,
+          ),
         ),
         body: Center(
           child: ConstrainedBox(
@@ -123,9 +125,23 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return ExpansionTile(
       key: PageStorageKey('walkthrough-${section.id}'),
-      leading: Icon(section.icon),
+      shape: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+      collapsedShape: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+      leading: Container(
+        width: 40,
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          border: Border.all(color: scheme.outlineVariant),
+          borderRadius: BorderRadius.circular(Radii.md),
+        ),
+        child: section.id == WalkthroughIds.wheel
+            ? const PigmentoGlyph(PigmentoGlyphType.wheel)
+            : Icon(section.icon),
+      ),
       title: Text(section.title, style: theme.textTheme.titleMedium),
       initiallyExpanded: initiallyExpanded,
       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),

@@ -3,12 +3,16 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/model/color_system.dart';
 import '../../data/collection/collection_repository.dart';
+import '../../ui/components/approx_note.dart';
+import '../../ui/components/empty_state.dart';
+import '../../ui/components/pencil_swatch.dart';
+import '../../ui/tokens/pigmento_text.dart';
+import '../../ui/tokens/pigmento_tokens.dart';
 import 'collection_providers.dart';
 import 'pencil_tile.dart';
 
 /// The note shown on My pencils about where the colours come from.
-const approximateColoursNote =
-    'Colours are approximate, sampled from the printed chart';
+const approximateColoursNote = approxNoteText;
 
 /// The My pencils tab: the user's collection as a grid, optionally with the
 /// missing pencils of the system too.
@@ -22,10 +26,12 @@ class PencilsScreen extends ConsumerWidget {
         status: status,
       ),
       AsyncValue(value: CollectionMissing()) => const SizedBox.shrink(),
-      AsyncError(:final error) => Center(
-        child: Text('Could not load your pencils: $error'),
+      AsyncError(:final error) => EmptyState.error(
+        title: 'Could not load your pencils',
+        error: error,
+        onRetry: () => ref.invalidate(collectionStatusProvider),
       ),
-      _ => const Center(child: CircularProgressIndicator()),
+      _ => const SkeletonList(label: 'Loading your collection…'),
     };
   }
 }
@@ -40,6 +46,16 @@ class _PencilsView extends ConsumerWidget {
     final showAll = ref.watch(showAllProvider);
     final theme = Theme.of(context);
     final owned = {for (final item in status.palette) item.code};
+    final added = status.collection.added.toSet();
+    final removed = status.collection.removed.toSet();
+    PencilTileState stateOf(String code) => owned.contains(code)
+        ? (added.contains(code)
+              ? PencilTileState.single
+              : PencilTileState.owned)
+        : (removed.contains(code)
+              ? PencilTileState.lost
+              : PencilTileState.missing);
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
     final overrideHex = {for (final o in status.overrides) o.code: o.hex};
     final items = showAll
         ? [
@@ -64,6 +80,7 @@ class _PencilsView extends ConsumerWidget {
                     style: theme.textTheme.titleMedium,
                   ),
                 ),
+                const SizedBox(width: Space.s2),
                 MergeSemantics(
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -83,22 +100,17 @@ class _PencilsView extends ConsumerWidget {
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text(
-              approximateColoursNote,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
+            child: const ApproxNote(),
           ),
         ),
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
           sliver: SliverGrid.builder(
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
               maxCrossAxisExtent: 112,
-              childAspectRatio: 0.8,
-              mainAxisSpacing: 4,
-              crossAxisSpacing: 4,
+              mainAxisExtent: pencilTileHeight(textScale),
+              mainAxisSpacing: Space.s1,
+              crossAxisSpacing: Space.s1,
             ),
             itemCount: items.length,
             itemBuilder: (context, i) {
@@ -107,6 +119,8 @@ class _PencilsView extends ConsumerWidget {
                 key: ValueKey(item.code),
                 item: item,
                 owned: owned.contains(item.code),
+                state: stateOf(item.code),
+                showAll: showAll,
                 hasOverride: overrideHex.containsKey(item.code),
                 onTap: () => showPencilDetail(context, item.code),
               );
@@ -155,17 +169,19 @@ class PencilDetailSheet extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
+            PencilSwatch(
+              color: colorFromHex(hex),
+              width: double.infinity,
               height: 120,
-              decoration: BoxDecoration(
-                color: colorFromHex(hex),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: theme.colorScheme.outlineVariant),
-              ),
             ),
             const SizedBox(height: 16),
-            Text(
-              '${item.code} ${item.name}',
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: item.code, style: PigmentoText.dataLarge),
+                  TextSpan(text: ' ${item.name}'),
+                ],
+              ),
               style: theme.textTheme.titleLarge,
             ),
             const SizedBox(height: 4),
@@ -173,8 +189,12 @@ class PencilDetailSheet extends ConsumerWidget {
               override == null
                   ? hex
                   : '$hex (measured override; chart ${item.hex})',
-              style: theme.textTheme.bodyMedium,
+              style: PigmentoText.dataSmall.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
+            const SizedBox(height: 4),
+            const ApproxNote(compact: true),
             const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,

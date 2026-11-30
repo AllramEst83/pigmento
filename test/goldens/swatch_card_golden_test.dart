@@ -9,6 +9,7 @@ import 'package:pigmento/data/settings/settings_repository.dart';
 import 'package:pigmento/features/export/export_sheet.dart';
 import 'package:pigmento/features/export/swatch_card_painter.dart';
 import 'package:pigmento/ui/theme.dart';
+import 'package:pigmento/ui/themes/graphite_light.dart';
 
 import '../helpers/collection_harness.dart';
 import '../helpers/palettes.dart';
@@ -96,7 +97,7 @@ void main() {
         ],
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.light(),
+          theme: buildTheme(graphiteLight),
           home: Scaffold(
             body: Center(
               child: ConstrainedBox(

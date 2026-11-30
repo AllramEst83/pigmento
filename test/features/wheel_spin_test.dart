@@ -95,8 +95,8 @@ Offset _outerDotOnScreen(WidgetTester tester, ProviderContainer c, int i) {
 Offset _neutralDotOnScreen(WidgetTester tester, ProviderContainer c, int i) {
   final size = tester.getSize(find.byKey(_square));
   final g = WheelGeometry(_layout(c), size);
-  return tester.getTopLeft(find.byKey(_square)) +
-      g.rotate(g.neutralDot(i).centre, _rotation(c));
+  // Neutral arcs never turn with the wheel.
+  return tester.getTopLeft(find.byKey(_square)) + g.neutralDot(i).centre;
 }
 
 Future<void> _rotateTo(WidgetTester tester, ProviderContainer c, int i) async {

@@ -39,6 +39,11 @@ class AppSettings extends Table {
   BoolColumn get walkthroughShown =>
       boolean().withDefault(const Constant(false))();
 
+  /// The chosen theme: a registered theme id, or `system` to follow the
+  /// phone. Added in v8.
+  TextColumn get themeId =>
+      text().withDefault(const Constant('graphite_dark'))();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 
@@ -138,7 +143,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'pigmento'));
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -164,6 +169,9 @@ class AppDatabase extends _$AppDatabase {
         // Installs from before the walkthrough have onboarded already: it
         // only opens by itself after a fresh onboarding.
         await customStatement('UPDATE app_settings SET walkthrough_shown = 1');
+      }
+      if (from < 8) {
+        await m.addColumn(appSettings, appSettings.themeId);
       }
     },
   );

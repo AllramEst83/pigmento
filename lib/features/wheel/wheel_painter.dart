@@ -3,76 +3,78 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/wheel/hue_family.dart';
 import '../../core/wheel/wheel_layout.dart';
+import '../../ui/context_ext.dart';
+import '../../ui/tokens/pigmento_text.dart';
+import '../../ui/tokens/pigmento_tokens.dart';
 import '../pencils/pencil_tile.dart' show colorFromHex;
 import 'wheel_geometry.dart';
 
 export 'wheel_geometry.dart' show wheelPointerInset, maxOuterDot, maxNeutralDot;
 
-/// Opacity of dimmed dots.
-const double dimmedOpacity = 0.28;
+/// Opacity of dimmed and missing pencils.
+const double dimmedOpacity = Opacities.missing;
 
-/// Theme colours the wheel picture depends on.
+/// Below this side the ring scale labels hide.
+const double minSideForRingLabels = 300;
+
+/// Theme colours the wheel pictures depend on.
 @immutable
 class WheelStyle {
   const WheelStyle({
-    required this.disc,
-    required this.neutralDisc,
-    required this.outline,
-    required this.dash,
+    required this.surface,
+    required this.grid,
+    required this.tick,
+    required this.pointer,
+    required this.readout,
+    required this.readoutEdge,
   });
 
   factory WheelStyle.of(ThemeData theme) {
     final s = theme.colorScheme;
+    final p = pigmentoColorsOf(theme);
     return WheelStyle(
-      disc: s.surfaceContainerLow,
-      neutralDisc: s.surfaceContainerHigh,
-      outline: s.outlineVariant,
-      dash: s.onSurfaceVariant,
+      surface: s.surface,
+      grid: p.wheelGrid,
+      tick: p.wheelTick,
+      pointer: p.wheelPointer,
+      readout: s.surfaceContainerLow,
+      readoutEdge: s.outlineVariant,
     );
   }
 
-  final Color disc;
-  final Color neutralDisc;
-  final Color outline;
-  final Color dash;
+  /// Knock-out around each bar, so neighbours never blend.
+  final Color surface;
+
+  /// Rings (decorative, below 3:1 on purpose).
+  final Color grid;
+
+  /// Rim ticks, spokes and scale labels.
+  final Color tick;
+
+  /// The pointer and selection rings.
+  final Color pointer;
+  final Color readout;
+  final Color readoutEdge;
 
   @override
   bool operator ==(Object other) =>
       other is WheelStyle &&
-      other.disc == disc &&
-      other.neutralDisc == neutralDisc &&
-      other.outline == outline &&
-      other.dash == dash;
+      other.surface == surface &&
+      other.grid == grid &&
+      other.tick == tick &&
+      other.pointer == pointer &&
+      other.readout == readout &&
+      other.readoutEdge == readoutEdge;
 
   @override
-  int get hashCode => Object.hash(disc, neutralDisc, outline, dash);
+  int get hashCode =>
+      Object.hash(surface, grid, tick, pointer, readout, readoutEdge);
 }
 
-/// Tint of a hue-family sector.
-const Map<HueFamily, Color> familyTints = {
-  HueFamily.red: Color(0xFFE53935),
-  HueFamily.orange: Color(0xFFFB8C00),
-  HueFamily.yellow: Color(0xFFFDD835),
-  HueFamily.green: Color(0xFF43A047),
-  HueFamily.blue: Color(0xFF1E88E5),
-  HueFamily.violet: Color(0xFF8E24AA),
-  HueFamily.brown: Color(0xFF795548),
-  HueFamily.grey: Color(0xFF9E9E9E),
-};
-
-/// Tint of a warm/cool half.
-const Map<Temperature, Color> temperatureTints = {
-  Temperature.warm: Color(0xFFFF7043),
-  Temperature.cool: Color(0xFF42A5F5),
-};
-
-const double _sectorOpacity = 0.16;
-
-/// Draws a [WheelLayout] unrotated. The geometry is recorded once per size
-/// into a [ui.Picture] and replayed; rotation is applied outside, as a
-/// transform, so it never reaches this painter.
+/// Draws the rotating part of a [WheelLayout], unrotated: family spokes,
+/// rim ticks and one radial bar per pencil. Recorded once per size into a
+/// [ui.Picture] and replayed; rotation is applied outside, as a transform.
 class WheelPainter extends CustomPainter {
   WheelPainter({required this.layout, required this.style});
 
@@ -119,87 +121,286 @@ class WheelPainter extends CustomPainter {
     return recorder.endRecording();
   }
 
-  void _draw(Canvas canvas, WheelGeometry geometry) {
-    final centre = geometry.centre;
-    final r = geometry.radius;
-    canvas.drawCircle(centre, r, Paint()..color = style.disc);
+  void _draw(Canvas canvas, WheelGeometry g) {
+    final c = g.centre;
+    final r = g.radius;
+    final n = layout.outer.length;
 
-    // Sector tints over the outer ring band.
-    final band = (outerRingMax - outerRingMin + maxOuterDot) * r;
-    final bandRadius = r - band / 2;
-    final bandRect = Rect.fromCircle(center: centre, radius: bandRadius);
+    // A spoke at every hue-family boundary; a dashed one at the warm/cool
+    // split. They replace the old tinted sectors: the chrome stays grey.
+    final spoke = Paint()
+      ..color = style.tick.withValues(alpha: 0.6)
+      ..strokeWidth = 1;
     for (final s in layout.sectors) {
-      final tint = s.family != null
-          ? familyTints[s.family]!
-          : temperatureTints[s.temperature]!;
-      canvas.drawArc(
-        bandRect,
-        _rad(s.startAngle - 90),
-        _rad(s.sweep),
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = band
-          ..color = tint.withValues(alpha: _sectorOpacity),
+      if (layout.sectors.length < 2) break;
+      final from = WheelGeometry.pointAt(c, s.startAngle, 0.53 * r);
+      final to = WheelGeometry.pointAt(c, s.startAngle, 0.98 * r);
+      if (s.temperature != null) {
+        _dashedLine(canvas, from, to, spoke);
+      } else {
+        canvas.drawLine(from, to, spoke);
+      }
+    }
+
+    // One rim tick per slot: one step is one pencil.
+    final tick = Paint()
+      ..color = style.tick
+      ..strokeWidth = 1;
+    for (var i = 0; i < n; i++) {
+      final a = layout.outer[i].angle;
+      canvas.drawLine(
+        WheelGeometry.pointAt(c, a, tickInner * r),
+        WheelGeometry.pointAt(c, a, tickOuter * r),
+        tick,
       );
     }
 
-    // Neutral disc.
-    canvas.drawCircle(
-      centre,
-      geometry.neutralRadius + geometry.neutralDotDiameter / 2 + 4,
-      Paint()..color = style.neutralDisc,
-    );
-    for (var i = 0; i < layout.neutrals.length; i++) {
-      final dot = geometry.neutralDot(i);
-      _drawDot(canvas, dot.centre, dot.diameter, dot.slot);
-    }
-
-    for (var i = 0; i < layout.outer.length; i++) {
-      final dot = geometry.outerDot(i);
-      _drawDot(canvas, dot.centre, dot.diameter, dot.slot);
+    for (var i = 0; i < n; i++) {
+      _drawBar(canvas, g, g.outerDot(i));
     }
   }
 
-  void _drawDot(Canvas canvas, Offset at, double diameter, WheelSlot slot) {
-    final radius = diameter / 2;
-    final opacity = slot.dimmed ? dimmedOpacity : 1.0;
-    canvas.drawCircle(
-      at,
-      radius,
-      Paint()..color = colorFromHex(slot.item.hex).withValues(alpha: opacity),
+  void _drawBar(Canvas canvas, WheelGeometry g, WheelDot dot) {
+    final slot = dot.slot;
+    final half = dot.diameter / 2;
+    final a = WheelGeometry.pointAt(
+      g.centre,
+      slot.angle,
+      (dot.centre - g.centre).distance - half,
+    );
+    final b = WheelGeometry.pointAt(
+      g.centre,
+      slot.angle,
+      (dot.centre - g.centre).distance + half,
+    );
+    final colour = colorFromHex(slot.item.hex);
+    canvas.drawLine(
+      a,
+      b,
+      Paint()
+        ..color = style.surface
+        ..strokeWidth = dot.width + 2.4
+        ..strokeCap = StrokeCap.round,
     );
     if (slot.missing) {
-      _dashedCircle(canvas, at, radius + 1.5, style.dash);
-    } else {
-      canvas.drawCircle(
-        at,
-        radius,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.75
-          ..color = style.outline.withValues(alpha: opacity),
+      // Hollow, dashed outline in the pencil colour.
+      final rect = Rect.fromCenter(
+        center: dot.centre,
+        width: dot.width,
+        height: dot.diameter + dot.width,
+      );
+      canvas.save();
+      canvas.translate(dot.centre.dx, dot.centre.dy);
+      canvas.rotate(slot.angle * math.pi / 180);
+      canvas.translate(-dot.centre.dx, -dot.centre.dy);
+      final path = Path()
+        ..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(dot.width)));
+      final paint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..color = colour;
+      for (final m in path.computeMetrics()) {
+        for (var d = 0.0; d < m.length; d += 4) {
+          canvas.drawPath(m.extractPath(d, d + 2.5), paint);
+        }
+      }
+      canvas.restore();
+      return;
+    }
+    canvas.drawLine(
+      a,
+      b,
+      Paint()
+        ..color = colour.withValues(alpha: slot.dimmed ? dimmedOpacity : 1)
+        ..strokeWidth = dot.width
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  static void _dashedLine(Canvas canvas, Offset a, Offset b, Paint paint) {
+    final length = (b - a).distance;
+    if (length == 0) return;
+    final dir = (b - a) / length;
+    for (var t = 0.0; t < length; t += 9) {
+      canvas.drawLine(a + dir * t, a + dir * math.min(t + 5, length), paint);
+    }
+  }
+}
+
+/// The upright, non-rotating part of the wheel: rings with scale labels,
+/// the static neutral arcs, the pointer and the selection ring.
+class WheelChromePainter extends CustomPainter {
+  WheelChromePainter({
+    required this.layout,
+    required this.style,
+    required this.ringMode,
+    this.selectedOuter,
+    this.selectedNeutral,
+    this.rotation = 0,
+    this.foreground = false,
+  });
+
+  final WheelLayout layout;
+  final WheelStyle style;
+  final RingMode ringMode;
+
+  /// Paints the layer over the bars (pointer, selection ring) instead of
+  /// the one under them (rings, labels, neutral arcs, readout disc).
+  final bool foreground;
+
+  /// The outer slot under the pointer, ringed when the wheel is still.
+  final int? selectedOuter;
+
+  /// The tapped neutral, ringed.
+  final int? selectedNeutral;
+
+  /// The current rotation, used to place the selection ring.
+  final double rotation;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final g = WheelGeometry(layout, size);
+    final c = g.centre;
+    final r = g.radius;
+    if (r <= 0) return;
+    if (foreground) {
+      _paintForeground(canvas, size, g);
+      return;
+    }
+
+    // Five rings across the bar band, labelled at 7 o'clock.
+    final grid = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = style.grid;
+    final showLabels = size.shortestSide >= minSideForRingLabels;
+    for (var k = 0; k <= 4; k++) {
+      final t = k / 4;
+      final d = g.barDistance(outerRingMin + (outerRingMax - outerRingMin) * t);
+      canvas.drawCircle(c, d, grid);
+      if (showLabels) {
+        final prefix = ringMode == RingMode.hue ? 'C' : 'L';
+        final label = switch (k) {
+          0 => '$prefix 0',
+          4 => ringMode == RingMode.hue ? '$prefix max' : '$prefix 1',
+          _ => '.${(t * 100).round()}',
+        };
+        _text(canvas, label, WheelGeometry.pointAt(c, 212, d));
+      }
+    }
+
+    // Static neutral arcs, dark at 8 o'clock to light at 4 o'clock.
+    final m = layout.neutrals.length;
+    if (m > 0) {
+      final rect = Rect.fromCircle(center: c, radius: g.neutralRadius);
+      for (var i = 0; i < m; i++) {
+        final slot = layout.neutrals[i];
+        final (start, sweep) = g.neutralArc(i);
+        canvas.drawArc(
+          rect,
+          _rad(start - 90),
+          _rad(sweep),
+          false,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = g.neutralDotDiameter
+            ..color = colorFromHex(slot.item.hex)
+                .withValues(alpha: slot.dimmed ? dimmedOpacity : 1),
+        );
+      }
+      if (showLabels) {
+        _text(canvas, 'N', WheelGeometry.pointAt(c, 180, g.neutralRadius));
+      }
+    }
+
+    // The readout disc behind the centre.
+    canvas.drawCircle(c, readoutRadius * r, Paint()..color = style.readout);
+    canvas.drawCircle(
+      c,
+      readoutRadius * r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = style.readoutEdge,
+    );
+  }
+
+  void _paintForeground(Canvas canvas, Size size, WheelGeometry g) {
+    final c = g.centre;
+    final r = g.radius;
+    final m = layout.neutrals.length;
+
+    // Pointer at 12 o'clock.
+    final x = size.width / 2;
+    final top = c.dy - r - wheelPointerInset;
+    canvas.drawPath(
+      Path()
+        ..moveTo(x - wheelPointerInset * 0.6, top)
+        ..lineTo(x + wheelPointerInset * 0.6, top)
+        ..lineTo(x, top + wheelPointerInset)
+        ..close(),
+      Paint()..color = style.pointer,
+    );
+
+    final ring = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..color = style.pointer;
+    if (selectedNeutral case final i? when i < m) {
+      final (start, sweep) = g.neutralArc(i);
+      final half = g.neutralDotDiameter / 2 + 3;
+      final path = Path()
+        ..addArc(
+          Rect.fromCircle(center: c, radius: g.neutralRadius + half),
+          _rad(start - 90),
+          _rad(sweep),
+        )
+        ..arcTo(
+          Rect.fromCircle(center: c, radius: g.neutralRadius - half),
+          _rad(start + sweep - 90),
+          -_rad(sweep),
+          false,
+        )
+        ..close();
+      canvas.drawPath(path, ring);
+    } else if (selectedOuter case final i? when i < layout.outer.length) {
+      final dot = g.outerDot(i);
+      final at = g.rotate(dot.centre, rotation);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: at,
+            width: dot.width + 8,
+            height: dot.diameter + dot.width + 8,
+          ),
+          Radius.circular(dot.width / 2 + 4),
+        ),
+        ring,
       );
     }
   }
 
-  static void _dashedCircle(
-    Canvas canvas,
-    Offset centre,
-    double radius,
-    Color color,
-  ) {
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = color;
-    final rect = Rect.fromCircle(center: centre, radius: radius);
-    final dashes = math.max(6, (2 * math.pi * radius / 4).floor());
-    final sweep = 2 * math.pi / dashes;
-    for (var i = 0; i < dashes; i++) {
-      canvas.drawArc(rect, i * sweep, sweep / 2, false, paint);
-    }
+  void _text(Canvas canvas, String text, Offset at) {
+    final tp = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: PigmentoText.dataXsmall.copyWith(color: style.tick, height: 1),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, at - Offset(tp.width / 2, tp.height / 2));
+    tp.dispose();
   }
 
   static double _rad(double degrees) => degrees * math.pi / 180;
+
+  @override
+  bool shouldRepaint(WheelChromePainter old) =>
+      !identical(old.layout, layout) ||
+      old.style != style ||
+      old.ringMode != ringMode ||
+      old.selectedOuter != selectedOuter ||
+      old.selectedNeutral != selectedNeutral ||
+      old.rotation != rotation ||
+      old.foreground != foreground;
 }

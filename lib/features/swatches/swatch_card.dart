@@ -6,6 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/model/color_system.dart';
 import '../../core/model/swatch.dart';
 import '../../data/swatches/swatch_repository.dart';
+import '../../ui/context_ext.dart';
+import '../../ui/tokens/glyphs.dart';
+import '../../ui/tokens/pigmento_tokens.dart';
 import '../pencils/collection_providers.dart';
 import '../pencils/pencil_tile.dart' show colorFromHex;
 import 'swatch_builders.dart';
@@ -59,30 +62,49 @@ class SwatchColorStrip extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final e in entries)
+        for (final (i, e) in entries.indexed) ...[
+          if (i > 0)
+            SizedBox(
+              width: 1,
+              child: ColoredBox(color: context.pigmento.swatchDivider),
+            ),
           Expanded(child: ColoredBox(color: colorFromHex(e.hex))),
+        ],
       ],
     );
   }
 }
 
-/// A small "Not owned" badge.
+/// A small "Not owned" badge: slashed circle and word in `grade-far` on
+/// `warning-container`. Never the error colour: it is a state, not a fault.
 class NotOwnedBadge extends StatelessWidget {
   const NotOwnedBadge({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final p = context.pigmento;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: scheme.errorContainer,
-        borderRadius: BorderRadius.circular(6),
+        color: p.warningContainer,
+        border: Border.all(color: p.gradeFar),
+        borderRadius: BorderRadius.circular(Radii.sm),
       ),
-      child: Text(
-        notOwnedLabel,
-        style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: scheme.onErrorContainer),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PigmentoGlyph(
+            PigmentoGlyphType.notOwned,
+            size: 14,
+            color: p.gradeFar,
+          ),
+          const SizedBox(width: Space.s1),
+          Text(
+            notOwnedLabel,
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: p.gradeFar),
+          ),
+        ],
       ),
     );
   }
@@ -98,10 +120,14 @@ class SwatchLibraryCard extends ConsumerWidget {
     super.key,
     required this.swatch,
     required this.onTap,
+    this.selected = false,
   });
 
   final Swatch swatch;
   final VoidCallback onTap;
+
+  /// Shown as the selected item of the wide list (outlined in `primary`).
+  final bool selected;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -113,10 +139,17 @@ class SwatchLibraryCard extends ConsumerWidget {
       key: ValueKey('swatch-card-${swatch.id}'),
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
+      shape: selected
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(Radii.md),
+              side: BorderSide(color: theme.colorScheme.primary, width: 2),
+            )
+          : null,
       child: InkWell(
         onTap: onTap,
         child: Semantics(
           button: true,
+          selected: selected,
           label:
               '${swatch.name}, ${colourCount(swatch.entries.length)}'
               '${notOwned ? ', has pencils not owned' : ''}',
@@ -148,7 +181,7 @@ class SwatchLibraryCard extends ConsumerWidget {
                   children: [
                     Text(
                       swatch.name,
-                      style: theme.textTheme.titleSmall,
+                      style: theme.textTheme.titleMedium,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),

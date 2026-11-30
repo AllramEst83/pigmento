@@ -1,6 +1,20 @@
 # Open questions and [NEW] items
 
-## Decisions needed
+## Decisions (Kay, 30 Nov 2026)
+
+1. Four destinations; Settings and Help stay in the app bar.
+2. Neutrals: a fixed ring of arcs, picked by tap.
+3. Family spokes and radial bars; `familyTints` dropped.
+4. Extract on compact: MatchRow list with a persistent controls peek sheet.
+5. Harmony picker: the code's chip row with the analogous-spread and mono-step sliders beneath. No diagram sheet.
+6. Family crossing: `mediumImpact`.
+7. Export: labels under the chips on paper; Pigmento wordmark in the footer.
+8. Default theme: Dark.
+9. Single and Lost tile states in v1 (they read the existing `UserCollection.added` / `removed`). Edit mode is later.
+
+Material Icons stay (no Material Symbols). All other [NEW] items are approved. Spec: `_bmad-output/specs/spec-instrument-ui-overhaul/`.
+
+## Decisions needed (original questions)
 
 1. **Fifth destination.** The code has four destinations with Settings and Help in the app bar; the brief lists Settings as a destination; the mockups show five. Recommendation: keep the code's four. Settings is visited rarely, and four labels fit 360 dp phones without truncating "My pencils".
 2. **Neutrals on the wheel.** The code rotates the neutral dots with the wheel. The design makes them a static ring of arcs. Approve the static ring, or keep rotating dots?

@@ -11,6 +11,7 @@ import 'package:pigmento/core/model/color_system.dart';
 import 'package:pigmento/data/collection/collection_repository.dart';
 import 'package:pigmento/features/extract/extract_controller.dart';
 import 'package:pigmento/features/extract/extract_controls.dart';
+import 'package:pigmento/features/extract/extract_screen.dart';
 import 'package:pigmento/features/extract/photo_view.dart';
 import 'package:pigmento/features/extract/swatch_strip.dart';
 import 'package:pigmento/features/pencils/collection_providers.dart';
@@ -188,7 +189,11 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: card, matching: find.text(gradeLabel(p.grade))),
+      // The grade tag reads its word as an overline.
+      find.descendant(
+        of: card,
+        matching: find.text(gradeLabel(p.grade).toUpperCase()),
+      ),
       findsOneWidget,
     );
     expect(find.byKey(const ValueKey('photo-colour-1-0')), findsOneWidget);
@@ -524,24 +529,28 @@ void main() {
       );
       await _pickGallery(tester, c, f, 'town');
       final photo = tester.getRect(find.byType(PhotoView));
-      final strip = tester.getRect(find.byType(SwatchStrip));
       switch (kind) {
         case 'compact':
-          expect(find.byType(ExtractControls), findsNothing);
-          expect(strip.top, greaterThanOrEqualTo(photo.bottom));
-          await tester.tap(find.text('Controls'));
-          await tester.pumpAndSettle();
-          expect(find.byType(BottomSheet), findsOneWidget);
+          // Photo, then the match list; the controls sit in the sheet,
+          // tucked to its peek.
+          final list = tester.getRect(find.byType(MatchList));
+          expect(list.top, greaterThanOrEqualTo(photo.bottom));
           expect(find.byType(ExtractControls), findsOneWidget);
+          expect(_sheetTop(tester), greaterThan(list.top));
+          await tester.tap(find.byKey(const ValueKey('controls-button')));
+          await tester.pumpAndSettle();
+          expect(_sheetTop(tester), lessThan(list.top + 200));
         case 'medium':
+          final list = tester.getRect(find.byType(MatchList));
           final controls = tester.getRect(find.byType(ExtractControls));
-          expect(find.text('Controls'), findsNothing);
-          expect(strip.top, greaterThanOrEqualTo(photo.bottom));
+          expect(find.byKey(const ValueKey('controls-button')), findsNothing);
+          expect(list.top, greaterThanOrEqualTo(photo.bottom));
           expect(controls.left, greaterThanOrEqualTo(photo.right));
-          expect(controls.left, greaterThanOrEqualTo(strip.right));
+          expect(controls.left, greaterThanOrEqualTo(list.right));
         default:
+          final strip = tester.getRect(find.byType(SwatchStrip));
           final controls = tester.getRect(find.byType(ExtractControls));
-          expect(find.text('Controls'), findsNothing);
+          expect(find.byKey(const ValueKey('controls-button')), findsNothing);
           expect(photo.left, greaterThanOrEqualTo(controls.right));
           expect(strip.left, greaterThanOrEqualTo(photo.right));
           // Every swatch is on screen in the vertical strip; together they
@@ -563,7 +572,7 @@ void main() {
     final banner = find.byKey(const ValueKey('neutral-spot-banner'));
 
     Future<void> arm() async {
-      await tester.tap(find.text('Controls'));
+      await tester.tap(find.byKey(const ValueKey('controls-button')));
       await tester.pumpAndSettle();
       // The sheet's list builds lazily: scroll the item into view.
       await tester.scrollUntilVisible(
@@ -579,8 +588,11 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    final peekTop = _sheetTop(tester);
     await arm();
-    expect(find.byType(BottomSheet), findsNothing);
+    // The sheet tucks back to its peek so the photo can be tapped.
+    expect(_sheetTop(tester), closeTo(_peekTop(tester), 1));
+    expect(peekTop, closeTo(_peekTop(tester), 1));
     expect(banner, findsOneWidget);
     expect(find.text('Tap a neutral grey or white spot'), findsOneWidget);
     await tester.tap(
@@ -639,8 +651,24 @@ void main() {
     expect(find.byKey(const ValueKey('swatch-1')), findsOneWidget);
   });
 
-  group('compact controls sheet dismissal', () {
-    Future<ProviderContainer> openSheet(WidgetTester tester) async {
+  testWidgets('denied camera: a state with Open settings and the gallery', (
+    tester,
+  ) async {
+    final f = _fakes();
+    final c = await pumpExtract(tester, memoryDatabase(), f);
+    f.source.denyNext = true;
+    await act(tester, c, () => tester.tap(find.text('Camera').first));
+    expect(find.byKey(const ValueKey('access-denied')), findsOneWidget);
+    expect(find.text("Pigmento can't use the camera"), findsOneWidget);
+    expect(find.text('Open settings'), findsOneWidget);
+    f.source.nextPick = 'town';
+    await act(tester, c, () => tester.tap(find.text('Choose from gallery')));
+    expect(find.byKey(const ValueKey('access-denied')), findsNothing);
+    expect(find.byType(PhotoView), findsOneWidget);
+  });
+
+  group('compact controls sheet', () {
+    Future<ProviderContainer> pumpCompact(WidgetTester tester) async {
       final f = _fakes();
       final c = await pumpExtract(
         tester,
@@ -650,60 +678,59 @@ void main() {
         height: 800,
       );
       await _pickGallery(tester, c, f, 'town');
-      await tester.tap(find.text('Controls'));
-      await tester.pumpAndSettle();
-      expect(find.byType(BottomSheet), findsOneWidget);
       return c;
     }
 
-    testWidgets('the sheet sits on the root navigator, so its barrier '
-        'covers the app chrome above it', (tester) async {
-      await openSheet(tester);
-      final sheetContext = tester.element(find.byType(ExtractControls));
+    testWidgets('is always there, tucked to a peek that sums up the '
+        'settings', (tester) async {
+      final c = await pumpCompact(tester);
+      expect(_sheetTop(tester), closeTo(_peekTop(tester), 1));
+      final s = _state(c).settings;
       expect(
-        Navigator.of(sheetContext),
-        same(Navigator.of(sheetContext, rootNavigator: true)),
+        find.text(
+          '${s.count} colours · ${modeLabel(s.mode)} · ${moodLabel(s.mood)}',
+        ),
+        findsOneWidget,
       );
+      // Save and Clear ride in the peek.
+      expect(find.byKey(const ValueKey('extract-save')), findsOneWidget);
+      expect(find.byKey(const ValueKey('extract-clear')), findsOneWidget);
     });
 
-    testWidgets('a tap above the sheet closes it', (tester) async {
-      await openSheet(tester);
-      final top = tester.getRect(find.byType(BottomSheet)).top;
-      expect(top, greaterThan(20));
-      await tester.tapAt(Offset(200, top / 2));
-      await tester.pumpAndSettle();
-      expect(find.byType(BottomSheet), findsNothing);
-    });
-
-    testWidgets('dragging the content down from the top closes it', (
+    testWidgets('tapping the peek opens it; tapping again tucks it away', (
       tester,
     ) async {
-      await openSheet(tester);
-      await tester.drag(
-        find.text('Mode'),
-        const Offset(0, 500),
-        warnIfMissed: false,
-      );
+      await pumpCompact(tester);
+      await tester.tap(find.byKey(const ValueKey('controls-button')));
       await tester.pumpAndSettle();
-      expect(find.byType(BottomSheet), findsNothing);
+      expect(_sheetTop(tester), lessThan(_peekTop(tester) - 200));
+      await tester.tap(find.byKey(const ValueKey('controls-button')));
+      await tester.pumpAndSettle();
+      expect(_sheetTop(tester), closeTo(_peekTop(tester), 1));
     });
 
-    testWidgets('a short drag down snaps back open', (tester) async {
-      await openSheet(tester);
-      await tester.timedDrag(
-        find.text('Mode'),
-        const Offset(0, 60),
-        const Duration(milliseconds: 600),
+    testWidgets('dragging the open sheet down tucks it to the peek, never '
+        'away', (tester) async {
+      await pumpCompact(tester);
+      await tester.tap(find.byKey(const ValueKey('controls-button')));
+      await tester.pumpAndSettle();
+      await tester.drag(
+        find.byKey(const ValueKey('controls-button')),
+        const Offset(0, 700),
         warnIfMissed: false,
       );
       await tester.pumpAndSettle();
-      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.byType(ExtractControls), findsOneWidget);
+      expect(_sheetTop(tester), closeTo(_peekTop(tester), 1));
     });
 
     testWidgets('dragging the count slider keeps the sheet open', (
       tester,
     ) async {
-      final c = await openSheet(tester);
+      final c = await pumpCompact(tester);
+      await tester.tap(find.byKey(const ValueKey('controls-button')));
+      await tester.pumpAndSettle();
+      final open = _sheetTop(tester);
       final before = _state(c).settings.count;
       final slider = find.descendant(
         of: find.byType(ExtractControls),
@@ -715,8 +742,16 @@ void main() {
         () => tester.drag(slider.first, const Offset(-150, 0)),
       );
       await tester.pump(const Duration(milliseconds: 500));
-      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(_sheetTop(tester), closeTo(open, 1));
       expect(_state(c).settings.count, isNot(before));
     });
   });
 }
+
+/// Top of the compact controls sheet (its peek header).
+double _sheetTop(WidgetTester tester) =>
+    tester.getTopLeft(find.byKey(const ValueKey('controls-button'))).dy;
+
+/// Where the sheet's top sits when tucked to its peek.
+double _peekTop(WidgetTester tester) =>
+    tester.getRect(find.byType(ExtractScreen)).bottom - controlsPeekHeight;

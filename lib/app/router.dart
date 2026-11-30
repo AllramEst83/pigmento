@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,11 +11,12 @@ import '../features/pencils/collection_providers.dart';
 import '../features/pencils/pencils_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shopping/shopping_screen.dart';
-import '../features/swatches/swatch_detail_screen.dart';
 import '../features/swatches/swatches_screen.dart';
 import '../features/walkthrough/walkthrough_screen.dart';
 import '../features/wheel/wheel_screen.dart';
 import '../ui/adaptive_scaffold.dart';
+import '../ui/tokens/glyphs.dart';
+import '../ui/tokens/pigmento_tokens.dart';
 import 'routes.dart';
 
 export 'routes.dart';
@@ -68,7 +71,7 @@ GoRouter createRouter({
                 routes: [
                   GoRoute(
                     path: ':id',
-                    builder: (context, state) => SwatchDetailScreen(
+                    builder: (context, state) => SwatchRoute(
                       id: int.tryParse(state.pathParameters['id']!),
                     ),
                   ),
@@ -158,9 +161,71 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-class _SplashScreen extends StatelessWidget {
+/// Shown while the collection gate decides where to go. Blank at first (the
+/// system splash covers it); past 400 ms it shows the mark, a 2 dp bar and
+/// "Loading your collection…".
+class _SplashScreen extends StatefulWidget {
   const _SplashScreen();
 
   @override
-  Widget build(BuildContext context) => const Scaffold();
+  State<_SplashScreen> createState() => _SplashScreenState();
+}
+
+/// How long the splash stays blank before it shows progress.
+const Duration splashProgressDelay = Duration(milliseconds: 400);
+
+/// The splash's progress text.
+const String splashLoadingText = 'Loading your collection…';
+
+class _SplashScreenState extends State<_SplashScreen> {
+  Timer? _timer;
+  bool _slow = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(splashProgressDelay, () {
+      if (mounted) setState(() => _slow = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_slow) return const Scaffold();
+    final theme = Theme.of(context);
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    return Scaffold(
+      body: Center(
+        child: Column(
+          key: const ValueKey('splash-progress'),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const PigmentoGlyph(PigmentoGlyphType.wheel, size: 56),
+            const SizedBox(height: Space.s6),
+            SizedBox(
+              width: 160,
+              child: LinearProgressIndicator(
+                minHeight: 2,
+                // A still bar with reduced motion.
+                value: reduce ? 0.5 : null,
+              ),
+            ),
+            const SizedBox(height: Space.s3),
+            Text(
+              splashLoadingText,
+              style: theme.textTheme.bodySmall!.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

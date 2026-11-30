@@ -122,6 +122,25 @@ class SettingsRepository {
           walkthroughShown: Value(shown),
         ),
       );
+
+  /// The theme used before the user picks one: dark first.
+  static const defaultThemeId = 'graphite_dark';
+
+  /// The stored theme id (a registered id or `system`), or [defaultThemeId].
+  Stream<String> watchThemeId() => _settingsQuery()
+      .watchSingleOrNull()
+      .map((row) => row?.themeId ?? defaultThemeId)
+      .distinct();
+
+  Future<String> themeId() async =>
+      (await _settingsQuery().getSingleOrNull())?.themeId ?? defaultThemeId;
+
+  /// Stores [id], leaving every other setting untouched.
+  Future<void> setThemeId(String id) => _db
+      .into(_db.appSettings)
+      .insertOnConflictUpdate(
+        AppSettingsCompanion(id: const Value(_settingsId), themeId: Value(id)),
+      );
 }
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(
@@ -146,4 +165,10 @@ final exportLabelsProvider = StreamProvider<Set<ExportLabel>>(
 /// The persisted PDF page size (A4 by default).
 final pdfPageSizeProvider = StreamProvider<PdfPageSize>(
   (ref) => ref.watch(settingsRepositoryProvider).watchPdfPageSize(),
+);
+
+/// The persisted theme id (`graphite_dark` by default; `system` follows the
+/// phone).
+final themeIdProvider = StreamProvider<String>(
+  (ref) => ref.watch(settingsRepositoryProvider).watchThemeId(),
 );

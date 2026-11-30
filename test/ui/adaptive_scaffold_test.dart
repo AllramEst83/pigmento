@@ -18,6 +18,9 @@ import 'package:pigmento/features/swatches/swatches_screen.dart';
 import 'package:pigmento/features/wheel/wheel_controller.dart';
 import 'package:pigmento/features/wheel/wheel_screen.dart';
 import 'package:pigmento/ui/theme.dart';
+import 'package:pigmento/ui/tokens/glyphs.dart';
+import 'package:pigmento/ui/themes/graphite_dark.dart';
+import 'package:pigmento/ui/themes/graphite_light.dart';
 
 import '../helpers/collection_harness.dart';
 
@@ -54,8 +57,8 @@ Future<GoRouter> _pumpApp(
         swatchDirectoryProvider.overrideWithValue(() async => dir),
       ],
       child: MaterialApp.router(
-        theme: AppTheme.light(),
-        darkTheme: AppTheme.dark(),
+        theme: buildTheme(graphiteLight),
+        darkTheme: buildTheme(graphiteDark),
         themeMode: ThemeMode.dark,
         routerConfig: router,
       ),
@@ -242,6 +245,96 @@ void main() {
       expect(_path(router), AppRoutes.swatch(1));
       expect(find.byType(SwatchDetailScreen), findsOneWidget);
       expect(find.text(swatchNotFoundText), findsNothing);
+    });
+  });
+
+  group('Instrument shell', () {
+    testWidgets('expanded shows the wordmark; medium does not', (tester) async {
+      await _pumpApp(tester, 1000);
+      expect(find.byKey(const ValueKey('rail-wordmark')), findsOneWidget);
+      expect(find.text('Pigmento'), findsOneWidget);
+    });
+
+    testWidgets('medium has no wordmark', (tester) async {
+      await _pumpApp(tester, 700);
+      expect(find.byKey(const ValueKey('rail-wordmark')), findsNothing);
+    });
+
+    testWidgets('Wheel uses the wheel glyph', (tester) async {
+      await _pumpApp(tester, 400);
+      expect(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.byType(PigmentoGlyph),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Swatches gets a dot when a swatch has pencils not owned', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await _pumpApp(
+        tester,
+        400,
+        seed: (db, dir) =>
+            SwatchRepository(db, directory: () async => dir).create(
+              name: 'Has missing',
+              systemId: supracolorId,
+              source: SwatchSource.picks,
+              entries: const [
+                // 999 is in no box, so it is never owned.
+                SwatchEntry(code: '999', name: 'Nobody', hex: '#123456'),
+              ],
+            ),
+      );
+      expect(find.byType(Badge), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp('Some swatches have pencils not owned')),
+        findsOneWidget,
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('no dots without reasons', (tester) async {
+      await _pumpApp(tester, 400);
+      expect(find.byType(Badge), findsNothing);
+    });
+
+    testWidgets('Swatches list-detail: a card opens beside the list and the '
+        'selection survives a resize', (tester) async {
+      final router = await _pumpApp(
+        tester,
+        1000,
+        seed: (db, dir) =>
+            SwatchRepository(db, directory: () async => dir).create(
+              name: 'Beside',
+              systemId: supracolorId,
+              source: SwatchSource.picks,
+              entries: const [
+                SwatchEntry(code: '001', name: 'White', hex: '#FFFFFF'),
+              ],
+            ),
+      );
+      router.go(AppRoutes.swatches);
+      await tester.pumpAndSettle();
+      expect(find.text(selectSwatchText), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('swatch-card-1')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SwatchDetailScreen), findsOneWidget);
+      expect(find.byKey(const ValueKey('swatch-card-1')), findsOneWidget);
+
+      _setWidth(tester, 700);
+      await tester.pumpAndSettle();
+      expect(find.byType(SwatchDetailScreen), findsOneWidget);
+      expect(find.byKey(const ValueKey('swatch-card-1')), findsOneWidget);
+
+      // Compact: the detail alone.
+      _setWidth(tester, 400);
+      await tester.pumpAndSettle();
+      expect(find.byType(SwatchDetailScreen), findsOneWidget);
+      expect(find.byKey(const ValueKey('swatch-card-1')), findsNothing);
     });
   });
 }

@@ -18,6 +18,7 @@ import 'package:pigmento/features/extract/extract_store.dart';
 import 'package:pigmento/features/extract/photo_loader.dart';
 import 'package:pigmento/features/extract/photo_source.dart';
 import 'package:pigmento/ui/theme.dart';
+import 'package:pigmento/ui/themes/graphite_dark.dart';
 
 import 'collection_harness.dart';
 
@@ -67,8 +68,15 @@ class FakePhotoSource implements PhotoSource {
   @override
   Future<String?> pick(PhotoOrigin origin) async {
     calls.add('pick:${origin.name}');
+    if (denyNext) {
+      denyNext = false;
+      throw PhotoAccessDenied(origin);
+    }
     return nextPick;
   }
+
+  /// The next pick throws [PhotoAccessDenied], once.
+  bool denyNext = false;
 
   @override
   Future<String?> crop(String path) async {
@@ -199,7 +207,7 @@ Future<ProviderContainer> pumpExtract(
       container: container,
       child: MaterialApp.router(
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.dark(),
+        theme: buildTheme(graphiteDark),
         routerConfig: router,
       ),
     ),

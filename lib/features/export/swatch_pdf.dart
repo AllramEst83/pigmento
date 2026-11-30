@@ -10,6 +10,10 @@ import '../../core/model/swatch.dart';
 /// The bundled font the PDF sheet embeds (Noto Sans, OFL).
 const String pdfRegularFontAsset = 'assets/fonts/NotoSans-Regular.ttf';
 const String pdfBoldFontAsset = 'assets/fonts/NotoSans-Bold.ttf';
+const String pdfMonoFontAsset = 'assets/fonts/NotoSansMono-Regular.ttf';
+
+/// The brand wordmark in the footer.
+const String pdfWordmark = 'Pigmento';
 
 /// The creator written into the PDF metadata.
 const String pdfCreator = 'Pigmento';
@@ -75,10 +79,13 @@ typedef SwatchPdfResult = ({Uint8List bytes, int pageCount});
 
 /// The embedded fonts.
 class SwatchPdfFonts {
-  const SwatchPdfFonts(this.regular, this.bold);
+  const SwatchPdfFonts(this.regular, this.bold, [this.mono]);
 
   final pw.Font regular;
   final pw.Font bold;
+
+  /// Noto Sans Mono, for pen numbers, hex and L*; [regular] when absent.
+  final pw.Font? mono;
 
   /// Loads the bundled fonts from [bundle] (the root bundle by default).
   static Future<SwatchPdfFonts> load([AssetBundle? bundle]) async {
@@ -86,6 +93,7 @@ class SwatchPdfFonts {
     return SwatchPdfFonts(
       pw.Font.ttf(await b.load(pdfRegularFontAsset)),
       pw.Font.ttf(await b.load(pdfBoldFontAsset)),
+      pw.Font.ttf(await b.load(pdfMonoFontAsset)),
     );
   }
 }
@@ -118,11 +126,27 @@ Future<SwatchPdfResult> renderSwatchPdf(
       pageFormat: format,
       maxPages: 1000,
       footer: (_) => pw.Container(
-        alignment: pw.Alignment.centerLeft,
         margin: const pw.EdgeInsets.only(top: 6 * PdfPageFormat.mm),
-        child: pw.Text(
-          spec.footer,
-          style: const pw.TextStyle(fontSize: 8, color: _grey),
+        padding: const pw.EdgeInsets.only(top: 2 * PdfPageFormat.mm),
+        decoration: const pw.BoxDecoration(
+          border: pw.Border(top: pw.BorderSide(color: _rule, width: 0.5)),
+        ),
+        child: pw.Row(
+          children: [
+            pw.Text(
+              pdfWordmark,
+              style: pw.TextStyle(
+                fontSize: 9,
+                fontWeight: pw.FontWeight.bold,
+                color: _ink,
+              ),
+            ),
+            pw.Spacer(),
+            pw.Text(
+              spec.footer,
+              style: const pw.TextStyle(fontSize: 8, color: _grey),
+            ),
+          ],
         ),
       ),
       build: (_) => [
@@ -139,7 +163,7 @@ Future<SwatchPdfResult> renderSwatchPdf(
           ),
           pw.SizedBox(height: 4 * PdfPageFormat.mm),
         ],
-        _table(spec.entries),
+        _table(spec.entries, f.mono ?? f.regular),
         pw.SizedBox(height: 6 * PdfPageFormat.mm),
         pw.Text(
           pdfShoppingTitle,
@@ -155,11 +179,13 @@ Future<SwatchPdfResult> renderSwatchPdf(
   return (bytes: bytes, pageCount: doc.document.pdfPageList.pages.length);
 }
 
-const PdfColor _grey = PdfColor.fromInt(0xFF555555);
+// The paper inks (on-paper, on-paper-variant), the same in every theme.
+const PdfColor _ink = PdfColor.fromInt(0xFF16181B);
+const PdfColor _grey = PdfColor.fromInt(0xFF50555C);
 const PdfColor _rule = PdfColor.fromInt(0xFFCCCCCC);
 const pw.TextStyle _cell = pw.TextStyle(fontSize: 9);
 
-pw.Widget _table(List<SwatchEntry> entries) {
+pw.Widget _table(List<SwatchEntry> entries, pw.Font mono) {
   pw.Widget pad(pw.Widget child) => pw.Padding(
     padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 2),
     child: child,
@@ -171,6 +197,8 @@ pw.Widget _table(List<SwatchEntry> entries) {
     ),
   );
   pw.Widget cell(String text) => pad(pw.Text(text, style: _cell));
+  pw.Widget data(String text) =>
+      pad(pw.Text(text, style: _cell.copyWith(font: mono)));
 
   return pw.Table(
     border: const pw.TableBorder(
@@ -207,10 +235,10 @@ pw.Widget _table(List<SwatchEntry> entries) {
                 ),
               ),
             ),
-            cell(e.code),
+            data(e.code),
             cell(e.name),
-            cell(e.hex.toUpperCase()),
-            cell(oneDecimal(Lab.fromHex(e.hex).l)),
+            data(e.hex.toUpperCase()),
+            data(oneDecimal(Lab.fromHex(e.hex).l)),
           ],
         ),
     ],

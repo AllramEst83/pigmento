@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart' show CustomPainter;
 import '../../core/color/cielab.dart';
 import '../../core/color/srgb.dart';
 import '../../core/export/export_labels.dart';
+import '../../ui/tokens/glyphs.dart';
 import '../../core/export/swatch_csv.dart' show oneDecimal;
 import '../../core/model/swatch.dart';
 
@@ -47,13 +48,21 @@ const double labelFontSize = 24;
 const double footerHeight = 64;
 const double footerFontSize = 24;
 
-/// Label text is dark on chips lighter than this CIELAB L*, light otherwise.
-const double darkLabelAboveLightness = 60;
+/// Smallest colour block above a chip's labels.
+const double minChipColorHeight = 120;
 
-const Color cardBackground = Color(0xFFFFFFFF);
-const Color darkLabelColor = Color(0xFF1A1A1A);
-const Color lightLabelColor = Color(0xFFFFFFFF);
-const Color footerTextColor = Color(0xFF555555);
+/// Gap between a chip's colour block and its labels.
+const double chipLabelGap = 8;
+
+/// The export ground and inks: the `paper` roles, identical in every theme,
+/// so exports never change with the app theme.
+const Color cardBackground = Color(0xFFFFFFFF); // paper
+const Color paperInk = Color(0xFF16181B); // on-paper
+const Color paperInkVariant = Color(0xFF50555C); // on-paper-variant
+const Color footerTextColor = paperInkVariant;
+
+/// The brand wordmark in the card footer.
+const String cardWordmark = 'Pigmento';
 
 /// The footer under a card: `<brand> <system name>, colours approximate`.
 String cardFooterText(String brand, String systemName) =>
@@ -62,9 +71,23 @@ String cardFooterText(String brand, String systemName) =>
 /// What gets drawn.
 enum CardLayoutKind { card, stripHorizontal, stripVertical }
 
-/// Whether labels on a chip of [hex] are dark (L* above
-/// [darkLabelAboveLightness]).
-bool darkLabelsOn(String hex) => Lab.fromHex(hex).l > darkLabelAboveLightness;
+/// Height of one label line on paper.
+double _lineHeight(ExportLabel label) =>
+    (label == ExportLabel.number ? numberFontSize : labelFontSize) * 1.15;
+
+/// Height of the labels under a chip for [labels] (all chips share it).
+double chipLabelsHeight(Set<ExportLabel> labels) {
+  var h = 0.0;
+  for (final l in ExportLabel.values) {
+    if (labels.contains(l)) h += _lineHeight(l);
+  }
+  return h == 0 ? 0 : h + chipLabelGap;
+}
+
+/// A chip's full height: at least [chipHeight], taller when its labels
+/// need the room under a [minChipColorHeight] colour block.
+double chipCellHeight(Set<ExportLabel> labels) =>
+    math.max(chipHeight, minChipColorHeight + chipLabelsHeight(labels));
 
 /// The lines of text a chip for [entry] shows, in order, for [labels].
 List<(ExportLabel, String)> chipLabelLines(
@@ -122,6 +145,7 @@ class SwatchCardLayout {
 
   factory SwatchCardLayout.of(SwatchCardSpec spec) {
     final n = spec.entries.length;
+    final chipHeight = chipCellHeight(spec.labels);
     switch (spec.kind) {
       case CardLayoutKind.card:
         final photo = spec.photo;
@@ -238,35 +262,89 @@ class SwatchCardPainter extends CustomPainter {
     }
 
     final footer = layout.footerRect;
-    if (footer != null && spec.footer.isNotEmpty) {
-      final tp = TextPainter(
-        text: TextSpan(
-          text: spec.footer,
-          style: const TextStyle(
-            color: footerTextColor,
-            fontSize: footerFontSize,
-            height: 1.2,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-        maxLines: 1,
-        ellipsis: '…',
-      )..layout(maxWidth: footer.width - 2 * cardMargin);
-      tp.paint(
-        canvas,
-        Offset(
-          footer.left + cardMargin,
-          footer.top + (footer.height - tp.height) / 2,
-        ),
-      );
-      tp.dispose();
-    }
+    if (footer != null && spec.footer.isNotEmpty) _paintFooter(canvas, footer);
     canvas.restore();
   }
 
+  /// The footer: a hairline, the wheel mark and "Pigmento" on the left,
+  /// the system and "colours approximate" on the right.
+  void _paintFooter(Canvas canvas, Rect footer) {
+    canvas.drawLine(
+      Offset(footer.left + cardMargin, footer.top),
+      Offset(footer.right - cardMargin, footer.top),
+      Paint()
+        ..color = const Color(0x2E000000)
+        ..strokeWidth = 1,
+    );
+    const mark = 28.0;
+    final markAt = Offset(
+      footer.left + cardMargin,
+      footer.top + (footer.height - mark) / 2,
+    );
+    canvas.save();
+    canvas.translate(markAt.dx, markAt.dy);
+    const PigmentoGlyphPainter(
+      PigmentoGlyphType.wheel,
+      paperInk,
+    ).paint(canvas, const Size.square(mark));
+    canvas.restore();
+    final brand = TextPainter(
+      text: const TextSpan(
+        text: cardWordmark,
+        style: TextStyle(
+          color: paperInk,
+          fontFamily: 'NotoSans',
+          fontSize: footerFontSize,
+          fontWeight: FontWeight.w700,
+          height: 1.2,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final brandLeft = markAt.dx + mark + 10;
+    brand.paint(
+      canvas,
+      Offset(brandLeft, footer.top + (footer.height - brand.height) / 2),
+    );
+    final textLeft = brandLeft + brand.width + 24;
+    final tp = TextPainter(
+      text: TextSpan(
+        text: spec.footer,
+        style: const TextStyle(
+          color: footerTextColor,
+          fontFamily: 'NotoSans',
+          fontSize: footerFontSize * 0.85,
+          height: 1.2,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+      textAlign: TextAlign.right,
+      maxLines: 1,
+      ellipsis: '…',
+    )..layout(maxWidth: math.max(0, footer.right - cardMargin - textLeft));
+    tp.paint(
+      canvas,
+      Offset(
+        footer.right - cardMargin - tp.width,
+        footer.top + (footer.height - tp.height) / 2,
+      ),
+    );
+    brand.dispose();
+    tp.dispose();
+  }
+
+  /// A colour block with the labels under it, on paper: text never sits
+  /// on the colour, so no light/dark flip is needed.
   void _paintChip(Canvas canvas, Rect rect, SwatchEntry entry) {
+    final labelsHeight = chipLabelsHeight(spec.labels);
+    final block = Rect.fromLTRB(
+      rect.left,
+      rect.top,
+      rect.right,
+      rect.bottom - labelsHeight,
+    );
     final rrect = RRect.fromRectAndRadius(
-      rect,
+      block,
       const Radius.circular(chipRadius),
     );
     canvas.drawRRect(rrect, Paint()..color = _color(entry.hex));
@@ -276,43 +354,36 @@ class SwatchCardPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
-        ..color = const Color(0x1F000000),
+        ..color = const Color(0x2E000000), // swatch-well on paper
     );
 
     final lines = chipLabelLines(entry, spec.labels);
     if (lines.isEmpty) return;
-    final color = darkLabelsOn(entry.hex) ? darkLabelColor : lightLabelColor;
-    final maxWidth = math.max(0.0, rect.width - 2 * chipPadding);
-    canvas.save();
-    canvas.clipRRect(rrect);
-    var y = rect.top + chipPadding;
-    final bottom = rect.bottom - chipPadding;
+    var y = block.bottom + chipLabelGap;
     for (final (label, text) in lines) {
       final number = label == ExportLabel.number;
+      final mono = label != ExportLabel.name;
       final tp = TextPainter(
         text: TextSpan(
           text: text,
           style: TextStyle(
-            color: color,
+            color: number || label == ExportLabel.name
+                ? paperInk
+                : paperInkVariant,
+            fontFamily: mono ? 'NotoSansMono' : 'NotoSans',
             fontSize: number ? numberFontSize : labelFontSize,
-            fontWeight: number ? FontWeight.bold : FontWeight.normal,
+            fontWeight: number ? FontWeight.w600 : FontWeight.normal,
             height: 1.15,
           ),
         ),
         textDirection: TextDirection.ltr,
         maxLines: 1,
         ellipsis: '…',
-      )..layout(maxWidth: maxWidth);
-      // Lines that would not fit are left out rather than clipped.
-      if (y + tp.height > bottom + 0.5) {
-        tp.dispose();
-        break;
-      }
-      tp.paint(canvas, Offset(rect.left + chipPadding, y));
-      y += tp.height;
+      )..layout(maxWidth: rect.width);
+      tp.paint(canvas, Offset(rect.left, y));
+      y += _lineHeight(label);
       tp.dispose();
     }
-    canvas.restore();
   }
 
   static Color _color(String hex) {

@@ -126,10 +126,25 @@ void main() {
   });
 
   group('labels', () {
-    test('text is dark on light chips and light on dark ones', () {
-      expect(darkLabelAboveLightness, 60);
-      expect(darkLabelsOn('#FFFFFF'), isTrue);
-      expect(darkLabelsOn('#1A1A1A'), isFalse);
+    test('labels sit on paper under the colour, so cells grow with them', () {
+      expect(chipCellHeight(defaultExportLabels), chipHeight);
+      final all = ExportLabel.values.toSet();
+      expect(
+        chipCellHeight(all),
+        minChipColorHeight + chipLabelsHeight(all),
+      );
+      expect(chipCellHeight(all), greaterThan(chipHeight));
+      final l = SwatchCardLayout.of(
+        SwatchCardSpec(
+          kind: CardLayoutKind.card,
+          entries: _entries(2),
+          labels: all,
+        ),
+      );
+      expect(l.chips.first.height, chipCellHeight(all));
+      // Inks are the paper roles in every theme.
+      expect(cardBackground, const ui.Color(0xFFFFFFFF));
+      expect(paperInk, const ui.Color(0xFF16181B));
     });
 
     test('lines follow the toggles in a fixed order', () {
@@ -215,11 +230,13 @@ void main() {
       expect(types.toSet().intersection(metadataChunkTypes), isEmpty);
       final decoded = img.decodePng(png)!;
       expect(decoded.width, 1080);
-      expect(decoded.height, 720 + 24 + 200 + 24 + 64);
+      final cell = chipCellHeight(ExportLabel.values.toSet());
+      expect(decoded.height, (720 + 24 + cell + 24 + 64).ceil());
       // The photo fills the top; the first chip is white.
       final p = decoded.getPixel(540, 360);
       expect([p.r, p.g, p.b], [0x33, 0x66, 0x99]);
-      final chip = decoded.getPixel(30 + 100, 720 + 24 + 190);
+      // Inside the colour block (labels sit on paper below it).
+      final chip = decoded.getPixel(30 + 100, 720 + 24 + 60);
       expect([chip.r, chip.g, chip.b], [255, 255, 255]);
     });
   });

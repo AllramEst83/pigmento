@@ -1,3 +1,5 @@
+import 'package:material_ui/material_ui.dart' show Brightness, ThemeMode;
+
 import '../tokens/pigmento_tokens.dart';
 import 'graphite_dark.dart';
 import 'graphite_light.dart';
@@ -35,4 +37,46 @@ PigmentoThemeSpec? themeById(String id) {
     if (spec.id == id) return spec;
   }
   return null;
+}
+
+/// The stored id meaning "follow the phone's dark/light setting".
+const systemThemeId = 'system';
+
+/// What `MaterialApp` needs for one stored theme choice.
+class ThemeSelection {
+  const ThemeSelection({
+    required this.id,
+    required this.mode,
+    required this.darkTokens,
+    required this.lightTokens,
+  });
+
+  /// Resolves a stored id: [systemThemeId], a registered theme id, or
+  /// anything else, which falls back to [systemPair]'s dark theme.
+  factory ThemeSelection.fromId(String id) {
+    final dark = themeById(systemPair.dark)!.tokens;
+    final light = themeById(systemPair.light)!.tokens;
+    if (id == systemThemeId) {
+      return ThemeSelection(
+        id: id,
+        mode: ThemeMode.system,
+        darkTokens: dark,
+        lightTokens: light,
+      );
+    }
+    final spec = themeById(id) ?? themeById(systemPair.dark)!;
+    final isDark = spec.tokens.brightness == Brightness.dark;
+    return ThemeSelection(
+      id: spec.id,
+      mode: isDark ? ThemeMode.dark : ThemeMode.light,
+      darkTokens: isDark ? spec.tokens : dark,
+      lightTokens: isDark ? light : spec.tokens,
+    );
+  }
+
+  /// The resolved id: [systemThemeId] or a registered theme id.
+  final String id;
+  final ThemeMode mode;
+  final PigmentoTokens darkTokens;
+  final PigmentoTokens lightTokens;
 }

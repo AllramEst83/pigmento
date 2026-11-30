@@ -92,6 +92,18 @@ class $AppSettingsTable extends AppSettings
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _themeIdMeta = const VerificationMeta(
+    'themeId',
+  );
+  @override
+  late final GeneratedColumn<String> themeId = GeneratedColumn<String>(
+    'theme_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('graphite_dark'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -101,6 +113,7 @@ class $AppSettingsTable extends AppSettings
     exportLabels,
     pdfPageSize,
     walkthroughShown,
+    themeId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -153,6 +166,12 @@ class $AppSettingsTable extends AppSettings
         ),
       );
     }
+    if (data.containsKey('theme_id')) {
+      context.handle(
+        _themeIdMeta,
+        themeId.isAcceptableOrUnknown(data['theme_id']!, _themeIdMeta),
+      );
+    }
     return context;
   }
 
@@ -194,6 +213,10 @@ class $AppSettingsTable extends AppSettings
         DriftSqlType.bool,
         data['${effectivePrefix}walkthrough_shown'],
       )!,
+      themeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}theme_id'],
+      )!,
     );
   }
 
@@ -230,6 +253,10 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
   /// Whether the walkthrough has opened by itself after onboarding. Added in
   /// v7; rows from earlier versions (already onboarded) are set to true.
   final bool walkthroughShown;
+
+  /// The chosen theme: a registered theme id, or `system` to follow the
+  /// phone. Added in v8.
+  final String themeId;
   const AppSettingsRow({
     required this.id,
     this.activeSystemId,
@@ -238,6 +265,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     required this.exportLabels,
     required this.pdfPageSize,
     required this.walkthroughShown,
+    required this.themeId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -259,6 +287,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       );
     }
     map['walkthrough_shown'] = Variable<bool>(walkthroughShown);
+    map['theme_id'] = Variable<String>(themeId);
     return map;
   }
 
@@ -273,6 +302,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       exportLabels: Value(exportLabels),
       pdfPageSize: Value(pdfPageSize),
       walkthroughShown: Value(walkthroughShown),
+      themeId: Value(themeId),
     );
   }
 
@@ -293,6 +323,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
         serializer.fromJson<String>(json['pdfPageSize']),
       ),
       walkthroughShown: serializer.fromJson<bool>(json['walkthroughShown']),
+      themeId: serializer.fromJson<String>(json['themeId']),
     );
   }
   @override
@@ -310,6 +341,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
         $AppSettingsTable.$converterpdfPageSize.toJson(pdfPageSize),
       ),
       'walkthroughShown': serializer.toJson<bool>(walkthroughShown),
+      'themeId': serializer.toJson<String>(themeId),
     };
   }
 
@@ -321,6 +353,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     String? exportLabels,
     PdfPageSize? pdfPageSize,
     bool? walkthroughShown,
+    String? themeId,
   }) => AppSettingsRow(
     id: id ?? this.id,
     activeSystemId: activeSystemId.present
@@ -331,6 +364,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     exportLabels: exportLabels ?? this.exportLabels,
     pdfPageSize: pdfPageSize ?? this.pdfPageSize,
     walkthroughShown: walkthroughShown ?? this.walkthroughShown,
+    themeId: themeId ?? this.themeId,
   );
   AppSettingsRow copyWithCompanion(AppSettingsCompanion data) {
     return AppSettingsRow(
@@ -353,6 +387,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       walkthroughShown: data.walkthroughShown.present
           ? data.walkthroughShown.value
           : this.walkthroughShown,
+      themeId: data.themeId.present ? data.themeId.value : this.themeId,
     );
   }
 
@@ -365,7 +400,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           ..write('hapticsEnabled: $hapticsEnabled, ')
           ..write('exportLabels: $exportLabels, ')
           ..write('pdfPageSize: $pdfPageSize, ')
-          ..write('walkthroughShown: $walkthroughShown')
+          ..write('walkthroughShown: $walkthroughShown, ')
+          ..write('themeId: $themeId')
           ..write(')'))
         .toString();
   }
@@ -379,6 +415,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     exportLabels,
     pdfPageSize,
     walkthroughShown,
+    themeId,
   );
   @override
   bool operator ==(Object other) =>
@@ -390,7 +427,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           other.hapticsEnabled == this.hapticsEnabled &&
           other.exportLabels == this.exportLabels &&
           other.pdfPageSize == this.pdfPageSize &&
-          other.walkthroughShown == this.walkthroughShown);
+          other.walkthroughShown == this.walkthroughShown &&
+          other.themeId == this.themeId);
 }
 
 class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
@@ -401,6 +439,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
   final Value<String> exportLabels;
   final Value<PdfPageSize> pdfPageSize;
   final Value<bool> walkthroughShown;
+  final Value<String> themeId;
   const AppSettingsCompanion({
     this.id = const Value.absent(),
     this.activeSystemId = const Value.absent(),
@@ -409,6 +448,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
     this.exportLabels = const Value.absent(),
     this.pdfPageSize = const Value.absent(),
     this.walkthroughShown = const Value.absent(),
+    this.themeId = const Value.absent(),
   });
   AppSettingsCompanion.insert({
     this.id = const Value.absent(),
@@ -418,6 +458,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
     this.exportLabels = const Value.absent(),
     this.pdfPageSize = const Value.absent(),
     this.walkthroughShown = const Value.absent(),
+    this.themeId = const Value.absent(),
   });
   static Insertable<AppSettingsRow> custom({
     Expression<int>? id,
@@ -427,6 +468,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
     Expression<String>? exportLabels,
     Expression<String>? pdfPageSize,
     Expression<bool>? walkthroughShown,
+    Expression<String>? themeId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -436,6 +478,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
       if (exportLabels != null) 'export_labels': exportLabels,
       if (pdfPageSize != null) 'pdf_page_size': pdfPageSize,
       if (walkthroughShown != null) 'walkthrough_shown': walkthroughShown,
+      if (themeId != null) 'theme_id': themeId,
     });
   }
 
@@ -447,6 +490,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
     Value<String>? exportLabels,
     Value<PdfPageSize>? pdfPageSize,
     Value<bool>? walkthroughShown,
+    Value<String>? themeId,
   }) {
     return AppSettingsCompanion(
       id: id ?? this.id,
@@ -456,6 +500,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
       exportLabels: exportLabels ?? this.exportLabels,
       pdfPageSize: pdfPageSize ?? this.pdfPageSize,
       walkthroughShown: walkthroughShown ?? this.walkthroughShown,
+      themeId: themeId ?? this.themeId,
     );
   }
 
@@ -487,6 +532,9 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
     if (walkthroughShown.present) {
       map['walkthrough_shown'] = Variable<bool>(walkthroughShown.value);
     }
+    if (themeId.present) {
+      map['theme_id'] = Variable<String>(themeId.value);
+    }
     return map;
   }
 
@@ -499,7 +547,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
           ..write('hapticsEnabled: $hapticsEnabled, ')
           ..write('exportLabels: $exportLabels, ')
           ..write('pdfPageSize: $pdfPageSize, ')
-          ..write('walkthroughShown: $walkthroughShown')
+          ..write('walkthroughShown: $walkthroughShown, ')
+          ..write('themeId: $themeId')
           ..write(')'))
         .toString();
   }
@@ -2383,6 +2432,7 @@ typedef $$AppSettingsTableCreateCompanionBuilder =
       Value<String> exportLabels,
       Value<PdfPageSize> pdfPageSize,
       Value<bool> walkthroughShown,
+      Value<String> themeId,
     });
 typedef $$AppSettingsTableUpdateCompanionBuilder =
     AppSettingsCompanion Function({
@@ -2393,6 +2443,7 @@ typedef $$AppSettingsTableUpdateCompanionBuilder =
       Value<String> exportLabels,
       Value<PdfPageSize> pdfPageSize,
       Value<bool> walkthroughShown,
+      Value<String> themeId,
     });
 
 class $$AppSettingsTableFilterComposer
@@ -2440,6 +2491,11 @@ class $$AppSettingsTableFilterComposer
     column: $table.walkthroughShown,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get themeId => $composableBuilder(
+    column: $table.themeId,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$AppSettingsTableOrderingComposer
@@ -2483,6 +2539,11 @@ class $$AppSettingsTableOrderingComposer
 
   ColumnOrderings<bool> get walkthroughShown => $composableBuilder(
     column: $table.walkthroughShown,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get themeId => $composableBuilder(
+    column: $table.themeId,
     builder: (column) => ColumnOrderings(column),
   );
 }
@@ -2530,6 +2591,9 @@ class $$AppSettingsTableAnnotationComposer
     column: $table.walkthroughShown,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get themeId =>
+      $composableBuilder(column: $table.themeId, builder: (column) => column);
 }
 
 class $$AppSettingsTableTableManager
@@ -2570,6 +2634,7 @@ class $$AppSettingsTableTableManager
                 Value<String> exportLabels = const Value.absent(),
                 Value<PdfPageSize> pdfPageSize = const Value.absent(),
                 Value<bool> walkthroughShown = const Value.absent(),
+                Value<String> themeId = const Value.absent(),
               }) => AppSettingsCompanion(
                 id: id,
                 activeSystemId: activeSystemId,
@@ -2578,6 +2643,7 @@ class $$AppSettingsTableTableManager
                 exportLabels: exportLabels,
                 pdfPageSize: pdfPageSize,
                 walkthroughShown: walkthroughShown,
+                themeId: themeId,
               ),
           createCompanionCallback:
               ({
@@ -2588,6 +2654,7 @@ class $$AppSettingsTableTableManager
                 Value<String> exportLabels = const Value.absent(),
                 Value<PdfPageSize> pdfPageSize = const Value.absent(),
                 Value<bool> walkthroughShown = const Value.absent(),
+                Value<String> themeId = const Value.absent(),
               }) => AppSettingsCompanion.insert(
                 id: id,
                 activeSystemId: activeSystemId,
@@ -2596,6 +2663,7 @@ class $$AppSettingsTableTableManager
                 exportLabels: exportLabels,
                 pdfPageSize: pdfPageSize,
                 walkthroughShown: walkthroughShown,
+                themeId: themeId,
               ),
           withReferenceMapper: (p0) => p0
               .map(

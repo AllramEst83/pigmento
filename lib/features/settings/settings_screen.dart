@@ -7,6 +7,9 @@ import '../../core/harmony/harmony_engine.dart' show WheelModel;
 import '../../core/model/color_system.dart';
 import '../../data/collection/collection_repository.dart';
 import '../../data/settings/settings_repository.dart';
+import '../../ui/breakpoints.dart';
+import '../../ui/components/theme_selector.dart';
+import '../../ui/tokens/pigmento_tokens.dart';
 import '../pencils/collection_providers.dart';
 
 /// User-facing label of a wheel model.
@@ -30,70 +33,133 @@ class SettingsScreen extends ConsumerWidget {
     final wheelModel = ref.watch(wheelModelProvider).value;
     final haptics = ref.watch(hapticsEnabledProvider).value;
 
+    final themeId = ref.watch(themeIdProvider).value;
+
+    final pencils = _Section(
+      title: 'PENCILS',
+      children: [
+        ListTile(
+          leading: const Icon(Icons.category_outlined),
+          title: const Text('Colour system'),
+          subtitle: Text(
+            ready == null ? '—' : '${ready.system.brand} ${ready.system.name}',
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: ready == null
+              ? null
+              : () => _changeSystem(context, ref, ready.system.id),
+        ),
+        ListTile(
+          leading: const Icon(Icons.inventory_2_outlined),
+          title: const Text('Box'),
+          subtitle: Text(ready == null ? '—' : setLabel ?? 'Singles only'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: ready == null
+              ? null
+              : () => _changeBox(
+                  context,
+                  ref,
+                  ready.system,
+                  ready.collection.baseSetId,
+                ),
+        ),
+      ],
+    );
+    final wheel = _Section(
+      title: 'WHEEL',
+      children: [
+        ListTile(
+          leading: const Icon(Icons.palette_outlined),
+          title: const Text('Wheel model'),
+          subtitle: Text(
+            wheelModel == null ? '—' : wheelModelLabel(wheelModel),
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: wheelModel == null
+              ? null
+              : () => _changeWheelModel(context, ref, wheelModel),
+        ),
+        SwitchListTile(
+          key: const ValueKey('haptics-switch'),
+          secondary: const Icon(Icons.vibration),
+          title: const Text('Haptics'),
+          subtitle: const Text('Ticks as the wheel turns'),
+          value: haptics ?? SettingsRepository.defaultHapticsEnabled,
+          onChanged: haptics == null
+              ? null
+              : (on) => _setHaptics(context, ref, on),
+        ),
+      ],
+    );
+    final display = _Section(
+      title: 'DISPLAY',
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: Text('Theme', style: Theme.of(context).textTheme.titleSmall),
+        ),
+        ThemeSelector(
+          selectedId: themeId ?? SettingsRepository.defaultThemeId,
+          onChanged: themeId == null
+              ? null
+              : (id) => _setTheme(context, ref, id),
+        ),
+      ],
+    );
+    final help = _Section(
+      title: 'HELP',
+      children: [
+        ListTile(
+          leading: const Icon(Icons.help_outline),
+          title: const Text('Walkthrough'),
+          subtitle: const Text('How every screen and control works'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push(AppRoutes.walkthrough),
+        ),
+        // Visible in all builds for v1; remove before release.
+        ListTile(
+          leading: const Icon(Icons.bug_report_outlined),
+          title: const Text('Debug: colour match'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push(AppRoutes.debugMatch),
+        ),
+      ],
+    );
+
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
-      body: ListView(
-        children: [
-          ListTile(
-            leading: const Icon(Icons.category_outlined),
-            title: const Text('Colour system'),
-            subtitle: Text(
-              ready == null
-                  ? '—'
-                  : '${ready.system.brand} ${ready.system.name}',
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide =
+              windowClassForWidth(constraints.maxWidth) != WindowClass.compact;
+          if (!wide) {
+            return ListView(children: [pencils, wheel, display, help]);
+          }
+          return SingleChildScrollView(
+            key: const ValueKey('settings-two-columns'),
+            padding: const EdgeInsets.symmetric(horizontal: Space.s6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: Column(children: [pencils, wheel])),
+                const SizedBox(width: Space.s6),
+                Expanded(child: Column(children: [display, help])),
+              ],
             ),
-            onTap: ready == null
-                ? null
-                : () => _changeSystem(context, ref, ready.system.id),
-          ),
-          ListTile(
-            leading: const Icon(Icons.inventory_2_outlined),
-            title: const Text('Box'),
-            subtitle: Text(ready == null ? '—' : setLabel ?? 'Singles only'),
-            onTap: ready == null
-                ? null
-                : () => _changeBox(
-                    context,
-                    ref,
-                    ready.system,
-                    ready.collection.baseSetId,
-                  ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.palette_outlined),
-            title: const Text('Wheel model'),
-            subtitle: Text(
-              wheelModel == null ? '—' : wheelModelLabel(wheelModel),
-            ),
-            onTap: wheelModel == null
-                ? null
-                : () => _changeWheelModel(context, ref, wheelModel),
-          ),
-          SwitchListTile(
-            key: const ValueKey('haptics-switch'),
-            secondary: const Icon(Icons.vibration),
-            title: const Text('Haptics'),
-            subtitle: const Text('Ticks as the wheel turns'),
-            value: haptics ?? SettingsRepository.defaultHapticsEnabled,
-            onChanged: haptics == null
-                ? null
-                : (on) => _setHaptics(context, ref, on),
-          ),
-          ListTile(
-            leading: const Icon(Icons.help_outline),
-            title: const Text('Walkthrough'),
-            subtitle: const Text('How every screen and control works'),
-            onTap: () => context.push(AppRoutes.walkthrough),
-          ),
-          // Visible in all builds for v1; remove before release.
-          ListTile(
-            leading: const Icon(Icons.bug_report_outlined),
-            title: const Text('Debug: colour match'),
-            onTap: () => context.push(AppRoutes.debugMatch),
-          ),
-        ],
+          );
+        },
       ),
     );
+  }
+
+  Future<void> _setTheme(BuildContext context, WidgetRef ref, String id) async {
+    try {
+      await ref.read(settingsRepositoryProvider).setThemeId(id);
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Could not save: $e')));
+    }
   }
 
   Future<void> _setHaptics(
@@ -235,6 +301,37 @@ class _PickerDialog extends StatelessWidget {
             ],
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// A settings group under a `label-small` overline.
+class _Section extends StatelessWidget {
+  const _Section({required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+          child: Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: theme.textTheme.labelSmall!.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+        ...children,
       ],
     );
   }

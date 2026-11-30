@@ -367,6 +367,11 @@ const List<WalkthroughSection> walkthroughSections = [
         'Ticks as the wheel turns. Switch off for a silent wheel.',
       ),
       WalkthroughItem(
+        'Theme',
+        'System follows your phone; Dark (the default) or Light keep one '
+            'look. The pencil colours and exports never change with it.',
+      ),
+      WalkthroughItem(
         'Walkthrough',
         'Opens this guide. It also opens once by itself after setup.',
       ),

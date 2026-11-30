@@ -301,29 +301,13 @@ void main() {
     final f = _fakes();
     final c = await pumpExtract(tester, memoryDatabase(), f, width: 400);
     await _pickGallery(tester, c, f, 'town');
-    await tester.tap(find.text('Controls'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Value study'),
-      100,
-      scrollable: find.descendant(
-        of: find.byKey(const ValueKey('extract-controls')),
-        matching: find.byType(Scrollable),
-      ),
-    );
-    await _turnOn(tester);
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('value-bands')),
-      100,
-      scrollable: find.descendant(
-        of: find.byKey(const ValueKey('extract-controls')),
-        matching: find.byType(Scrollable),
-      ),
-    );
-    await _pickBands(tester, 5);
+    // The quick chip turns the study on (the sheet's switch and band
+    // count are covered at the wider widths).
+    await tester.tap(find.byKey(const ValueKey('quick-value-study')));
+    await tester.pump();
+    c.read(extractControllerProvider.notifier).setValueBands(5);
+    await tester.pump();
     expect(_study(c), hasLength(5));
-    Navigator.of(tester.element(find.byKey(const ValueKey('extract-controls'))))
-        .pop();
     await tester.pumpAndSettle();
 
     final photo = tester.getRect(find.byType(PhotoView));

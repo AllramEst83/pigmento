@@ -73,7 +73,7 @@ class GradeBadge extends StatelessWidget {
         ),
       ],
     );
-    return Semantics(
+    final badge = Semantics(
       label: '$word match, delta E ${formatDeltaE(deltaE)}',
       excludeSemantics: true,
       child: tag
@@ -88,6 +88,12 @@ class GradeBadge extends StatelessWidget {
               ),
             )
           : row,
+    );
+    // Shrinks rather than overflowing in a narrow card.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: badge,
     );
   }
 }

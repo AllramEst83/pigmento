@@ -180,7 +180,21 @@ const List<WalkthroughSection> walkthroughSections = [
       WalkthroughItem(
         'The photo and its markers',
         'Numbered markers show where each colour sits in the photo; the '
-            'numbers match the swatch strip below.',
+            'numbers match the list of matches below (a strip of cards on '
+            'wide screens).',
+      ),
+      WalkthroughItem(
+        'Open settings / Choose from gallery',
+        'If Android blocked the camera or your photos, Open settings lets '
+            'you allow it again; Choose from gallery picks a photo another '
+            'way.',
+      ),
+      WalkthroughItem(
+        'The controls sheet',
+        'On a phone the controls sit in a sheet at the bottom. Its top line '
+            'sums up the colour count, mode and mood; tap it or drag it up to '
+            'open the controls, drag it down to tuck them away. Value check '
+            'and Value study also sit as chips over the list.',
       ),
       WalkthroughItem(
         'Tap the photo',

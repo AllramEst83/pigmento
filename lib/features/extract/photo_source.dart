@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart' show MethodChannel, PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
@@ -9,9 +10,31 @@ import 'package:material_ui/material_ui.dart' show Color, Colors;
 /// Where a photo comes from.
 enum PhotoOrigin { camera, gallery }
 
+/// Thrown by [PhotoSource.pick] when Android denies the camera or photos.
+class PhotoAccessDenied implements Exception {
+  const PhotoAccessDenied(this.origin);
+
+  final PhotoOrigin origin;
+
+  @override
+  String toString() => 'PhotoAccessDenied(${origin.name})';
+}
+
+/// Opens this app's page in Android settings; false when it could not.
+Future<bool> openAppSettings() async {
+  try {
+    return await const MethodChannel('pigmento/settings')
+            .invokeMethod<bool>('openAppSettings') ??
+        false;
+  } on Object {
+    return false;
+  }
+}
+
 /// Picks and crops photos. Behind an interface so tests can serve fixtures.
 abstract interface class PhotoSource {
   /// Lets the user pick a photo; returns its path, or null when cancelled.
+  /// Throws [PhotoAccessDenied] when the permission is denied.
   Future<String?> pick(PhotoOrigin origin);
 
   /// Lets the user crop the photo at [path]; returns the cropped photo's
@@ -38,14 +61,20 @@ class PlatformPhotoSource implements PhotoSource {
 
   @override
   Future<String?> pick(PhotoOrigin origin) async {
-    final file = await _picker.pickImage(
-      source: switch (origin) {
-        PhotoOrigin.camera => ImageSource.camera,
-        PhotoOrigin.gallery => ImageSource.gallery,
-      },
-      requestFullMetadata: false,
-    );
-    return file?.path;
+    try {
+      final file = await _picker.pickImage(
+        source: switch (origin) {
+          PhotoOrigin.camera => ImageSource.camera,
+          PhotoOrigin.gallery => ImageSource.gallery,
+        },
+        requestFullMetadata: false,
+      );
+      return file?.path;
+    } on PlatformException catch (e) {
+      // image_picker reports camera_access_denied / photo_access_denied.
+      if (e.code.contains('access_denied')) throw PhotoAccessDenied(origin);
+      rethrow;
+    }
   }
 
   @override

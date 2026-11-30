@@ -152,23 +152,25 @@ class _WheelView extends StatelessWidget {
                 Expanded(child: Column(children: [wheel])),
                 SizedBox(
                   width: Sizes.stripPanel,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surfaceContainerLow,
-                      border: Border(
-                        left: BorderSide(
-                          color: Theme.of(context).colorScheme.outlineVariant,
+                  child: Material(
+                    color: Theme.of(context).colorScheme.surfaceContainerLow,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border(
+                          left: BorderSide(
+                            color: Theme.of(context).colorScheme.outlineVariant,
+                          ),
                         ),
                       ),
-                    ),
-                    child: ListView(
-                      key: const ValueKey('wheel-slots-strip'),
-                      padding: const EdgeInsets.all(Space.s2),
-                      children: const [
-                        WheelHarmonySlots(vertical: true),
-                        _LowChromaLine(),
-                        WheelSaveBar(vertical: true),
-                      ],
+                      child: ListView(
+                        key: const ValueKey('wheel-slots-strip'),
+                        padding: const EdgeInsets.all(Space.s2),
+                        children: const [
+                          WheelHarmonySlots(vertical: true),
+                          _LowChromaLine(),
+                          WheelSaveBar(vertical: true),
+                        ],
+                      ),
                     ),
                   ),
                 ),

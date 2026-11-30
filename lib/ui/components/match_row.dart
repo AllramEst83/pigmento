@@ -26,7 +26,15 @@ class MatchRow extends StatelessWidget {
     this.onTap,
     required this.semanticLabel,
     this.trailing,
+    this.valueText,
+    this.photoKeys,
   });
+
+  /// Shown instead of the grade (the value check's "L* 47").
+  final String? valueText;
+
+  /// Keys for the photo colour boxes, in order.
+  final List<Key>? photoKeys;
 
   /// "2", or "6+7" for a duplicate.
   final String index;
@@ -36,7 +44,9 @@ class MatchRow extends StatelessWidget {
   final Color pencilColor;
   final String code;
   final String name;
-  final MatchGrade grade;
+
+  /// Null when there is no pencil to grade.
+  final MatchGrade? grade;
   final double deltaE;
 
   /// Prominence in the photo, 0–100.
@@ -61,7 +71,7 @@ class MatchRow extends StatelessWidget {
     final scheme = theme.colorScheme;
     final p = context.pigmento;
     final variant = scheme.onSurfaceVariant;
-    Widget pair(Color photo, double width) => SizedBox(
+    Widget pair(Color photo, double width, Key? key) => SizedBox(
       width: width,
       height: 44,
       child: DecoratedBox(
@@ -74,7 +84,10 @@ class MatchRow extends StatelessWidget {
           borderRadius: BorderRadius.circular(Radii.sm),
           child: Column(
             children: [
-              Expanded(flex: 45, child: ColoredBox(color: photo)),
+              Expanded(
+                flex: 45,
+                child: ColoredBox(key: key, color: photo),
+              ),
               SizedBox(height: 1, child: ColoredBox(color: p.swatchDivider)),
               Expanded(flex: 55, child: ColoredBox(color: pencilColor)),
             ],
@@ -109,12 +122,13 @@ class MatchRow extends StatelessWidget {
                         ),
                       ),
                       if (photoColors.length == 1)
-                        pair(photoColors.single, 36)
+                        pair(photoColors.single, 36, photoKeys?.firstOrNull)
                       else
                         Row(
                           children: [
-                            for (final c in photoColors.take(2)) ...[
-                              pair(c, 18),
+                            for (final (i, c)
+                                in photoColors.take(2).indexed) ...[
+                              pair(c, 18, photoKeys?.elementAtOrNull(i)),
                               const SizedBox(width: 2),
                             ],
                           ],
@@ -152,7 +166,15 @@ class MatchRow extends StatelessWidget {
                           spacing: Space.s2,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            GradeBadge(grade: grade, deltaE: deltaE),
+                            if (valueText != null)
+                              Text(
+                                valueText!,
+                                style: PigmentoText.dataSmall.copyWith(
+                                  color: scheme.onSurface,
+                                ),
+                              )
+                            else if (grade != null)
+                              GradeBadge(grade: grade!, deltaE: deltaE),
                             if (percent != null)
                               Text(
                                 '$percent%',

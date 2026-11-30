@@ -6,6 +6,12 @@ import '../../core/color/color_item_color.dart';
 import '../../core/matching/match_thresholds.dart';
 import '../../core/matching/matcher.dart';
 import '../../app/routes.dart';
+import '../../ui/components/approx_note.dart';
+import '../../ui/components/grade_badge.dart';
+import '../../ui/components/match_row.dart';
+import '../../ui/components/pencil_swatch.dart';
+import '../../ui/tokens/pigmento_text.dart';
+import '../../ui/tokens/pigmento_tokens.dart';
 import '../pencils/collection_providers.dart';
 import '../pencils/pencil_tile.dart' show colorFromHex;
 import '../wheel/wheel_controller.dart';
@@ -13,11 +19,7 @@ import 'extract_controller.dart';
 import 'photo_view.dart';
 
 /// User-facing label of a match grade.
-String gradeLabel(MatchGrade grade) => switch (grade) {
-  MatchGrade.great => 'Great',
-  MatchGrade.close => 'Close',
-  MatchGrade.far => 'Far',
-};
+String gradeLabel(MatchGrade grade) => gradeWord(grade);
 
 /// The semantics label of a swatch: pencil code, name and grade.
 String swatchSemanticsLabel(ExtractSwatch s) {
@@ -66,8 +68,135 @@ class SwatchStrip extends ConsumerWidget {
   }
 }
 
+/// The matched colours as a vertical list of [MatchRow]s (compact and
+/// medium): every match shows its pencil, grade and lock without sideways
+/// scrolling. The approximate note closes the list.
+class MatchList extends ConsumerWidget {
+  const MatchList({super.key, this.bottomPadding = 0});
+
+  /// Room left under the last row (the compact sheet's peek).
+  final double bottomPadding;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = ref.watch(activePaletteProvider);
+    if (palette.hasValue && palette.value!.isEmpty) {
+      return const Center(child: Text('No pencils to match'));
+    }
+    final swatches = ref.watch(extractViewProvider).swatches;
+    final valueCheck = ref.watch(
+      extractControllerProvider.select((s) => s.settings.valueCheck),
+    );
+    return ListView.separated(
+      key: const ValueKey('swatch-strip'),
+      padding: EdgeInsets.only(bottom: bottomPadding + Space.s2),
+      itemCount: swatches.length + 1,
+      separatorBuilder: (_, _) => const Divider(),
+      itemBuilder: (context, i) => i == swatches.length
+          ? const Padding(
+              padding: EdgeInsets.all(Space.s4),
+              child: ApproxNote(),
+            )
+          : MatchListItem(swatch: swatches[i], valueCheck: valueCheck),
+    );
+  }
+}
+
+/// One row of the [MatchList], with the "next best" split under a
+/// duplicate.
+class MatchListItem extends ConsumerWidget {
+  const MatchListItem({
+    super.key,
+    required this.swatch,
+    required this.valueCheck,
+  });
+
+  final ExtractSwatch swatch;
+  final bool valueCheck;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    final controller = ref.read(extractControllerProvider.notifier);
+    final pencil = swatch.pencil;
+    final n = swatch.number;
+    Color photoColor(int i) {
+      final c = swatch.colors[i].shifted;
+      return valueCheck ? greyColorOf(c) : colorOfOkLab(c);
+    }
+
+    final pencilColor = pencil == null
+        ? scheme.surfaceContainerHighest
+        : valueCheck
+        ? greyColorOf(pencil.item.okLab)
+        : colorFromHex(pencil.item.hex);
+    final percent =
+        (swatch.colors.map((c) => c.prominence).fold(0.0, (a, b) => a + b) *
+                100)
+            .round();
+    final duplicate = swatch.colors.length > 1;
+    return Column(
+      key: ValueKey('swatch-$n'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MatchRow(
+          key: ValueKey('swatch-body-$n'),
+          index: '$n',
+          photoColors: [
+            for (var i = 0; i < swatch.colors.length; i++) photoColor(i),
+          ],
+          photoKeys: [
+            for (var i = 0; i < swatch.colors.length; i++)
+              ValueKey('photo-colour-$n-$i'),
+          ],
+          pencilColor: pencilColor,
+          code: pencil?.item.code ?? '—',
+          name: pencil?.item.name ?? '',
+          grade: pencil?.grade,
+          deltaE: pencil?.deltaE ?? 0,
+          percent: percent > 0 ? percent : null,
+          valueText: valueCheck && pencil != null
+              ? 'L* ${pencil.item.lab.l.round()}'
+              : null,
+          detail: duplicate
+              ? 'Matches ${swatch.colors.length} photo colours'
+              : null,
+          locked: swatch.locked,
+          onLockChanged: (_) => controller.toggleLock(swatch.colorIndices),
+          onTap: pencil == null
+              ? null
+              : () => showModalBottomSheet<void>(
+                  context: context,
+                  showDragHandle: true,
+                  isScrollControlled: true,
+                  builder: (_) => SwatchActions(swatch: swatch),
+                ),
+          semanticLabel: swatchSemanticsLabel(swatch),
+        ),
+        if (swatch.nextBest case final next?)
+          Padding(
+            padding: const EdgeInsets.only(left: 60, bottom: Space.s1),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                key: ValueKey('split-$n'),
+                onPressed: () =>
+                    controller.swap([swatch.colorIndices[1]], next.item.code),
+                child: Text(
+                  'next best: ${next.item.code} ${next.item.name}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 /// One swatch: photo colour(s) on top, the pencil below, code, name and
-/// grade (or L* in the value check).
+/// grade (or L* in the value check). Used in the expanded strip.
 class SwatchCard extends ConsumerWidget {
   const SwatchCard({super.key, required this.swatch, required this.valueCheck});
 
@@ -95,7 +224,7 @@ class SwatchCard extends ConsumerWidget {
 
     final body = InkWell(
       key: ValueKey('swatch-body-${swatch.number}'),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(Radii.md),
       onTap: pencil == null ? null : () => _openActions(context, ref),
       child: Semantics(
         label: swatchSemanticsLabel(swatch),
@@ -125,26 +254,30 @@ class SwatchCard extends ConsumerWidget {
                 children: [
                   Text(
                     pencil?.item.code ?? '—',
-                    style: theme.textTheme.labelLarge,
+                    style: PigmentoText.dataMedium,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
                     pencil?.item.name ?? '',
-                    style: theme.textTheme.bodySmall,
+                    style: theme.textTheme.titleSmall,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  Text(
-                    valueCheck && pencilLab != null
-                        ? 'L* ${pencilLab.l.round()}'
-                        : pencil == null
-                        ? ''
-                        : gradeLabel(pencil.grade),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
+                  const SizedBox(height: 2),
+                  if (valueCheck && pencilLab != null)
+                    Text(
+                      'L* ${pencilLab.l.round()}',
+                      style: PigmentoText.dataSmall.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    )
+                  else if (pencil != null)
+                    GradeBadge(
+                      grade: pencil.grade,
+                      deltaE: pencil.deltaE,
+                      variant: GradeBadgeVariant.inline,
                     ),
-                  ),
                 ],
               ),
             ),
@@ -162,15 +295,11 @@ class SwatchCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const SizedBox(width: 8),
-              CircleAvatar(
-                radius: 12,
-                backgroundColor: scheme.secondaryContainer,
-                child: Text(
-                  '${swatch.number}',
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: scheme.onSecondaryContainer,
-                  ),
+              const SizedBox(width: 12),
+              Text(
+                '${swatch.number}',
+                style: PigmentoText.dataSmall.copyWith(
+                  color: scheme.onSurfaceVariant,
                 ),
               ),
               const Spacer(),
@@ -291,17 +420,15 @@ class _CandidateTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final item = candidate.item;
     return ListTile(
-      leading: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: colorFromHex(item.hex),
-          borderRadius: BorderRadius.circular(8),
-        ),
-      ),
+      leading: PencilSwatch(color: colorFromHex(item.hex), size: 40),
       title: Text('${item.code} ${item.name}'),
-      subtitle: Text(
-        '${gradeLabel(candidate.grade)} · ΔE ${candidate.deltaE.toStringAsFixed(1)}',
+      subtitle: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: GradeBadge(
+          grade: candidate.grade,
+          deltaE: candidate.deltaE,
+          variant: GradeBadgeVariant.inline,
+        ),
       ),
       trailing: selected ? const Icon(Icons.check) : null,
       selected: selected,

@@ -68,8 +68,15 @@ class FakePhotoSource implements PhotoSource {
   @override
   Future<String?> pick(PhotoOrigin origin) async {
     calls.add('pick:${origin.name}');
+    if (denyNext) {
+      denyNext = false;
+      throw PhotoAccessDenied(origin);
+    }
     return nextPick;
   }
+
+  /// The next pick throws [PhotoAccessDenied], once.
+  bool denyNext = false;
 
   @override
   Future<String?> crop(String path) async {

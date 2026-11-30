@@ -63,22 +63,25 @@ class ControlsPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final side = BorderSide(color: scheme.outlineVariant);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        border: Border(
-          left: edge == AxisDirection.left ? side : BorderSide.none,
-          right: edge == AxisDirection.right ? side : BorderSide.none,
+    // A Material, so ink and list tiles paint on the panel colour.
+    return Material(
+      color: scheme.surfaceContainerLow,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            left: edge == AxisDirection.left ? side : BorderSide.none,
+            right: edge == AxisDirection.right ? side : BorderSide.none,
+          ),
         ),
-      ),
-      child: ListView(
-        padding: const EdgeInsets.all(Space.s4),
-        children: [
-          for (var i = 0; i < sections.length; i++) ...[
-            if (i > 0) const SizedBox(height: Space.s4),
-            sections[i],
+        child: ListView(
+          padding: const EdgeInsets.all(Space.s4),
+          children: [
+            for (var i = 0; i < sections.length; i++) ...[
+              if (i > 0) const SizedBox(height: Space.s4),
+              sections[i],
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

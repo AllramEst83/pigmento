@@ -1,0 +1,83 @@
+- id: "1"
+  title: Token foundation, graphite themes, fonts and glyphs
+  description: >-
+    Add PigmentoTokens, the graphite_dark/graphite_light theme files, the registry, buildTheme, Noto Sans + Noto Sans Mono and PigmentoGlyph, replacing AppTheme (CAP-1, CAP-3, glyphs of CAP-4).
+    Extend the theme test into a contract test over every registered theme.
+  invoke_dev_with: >-
+    Unattended run: do not stop for review; continue to the next story when done.
+    Follow docs/design/design-system/05-handoff.md sections 1-7 and tokens.json exactly; README contrast table drives the contract test.
+    Dark stays forced until story 2. Dev host has no Android SDK: verify with flutter analyze + flutter test.
+- id: "2"
+  title: Theme choice and Settings restructure
+  description: >-
+    Add the Theme selector (System, Dark, Light with preview chips, default Dark, persisted via a themeId settings column and migration) and regroup Settings into Pencils, Wheel, Display, Help (CAP-2).
+    Two section columns on medium/expanded.
+  invoke_dev_with: >-
+    Unattended run: do not stop for review; continue to the next story when done.
+    See 01-themes.md "Theme choice in Settings" and 05-handoff.md section 6 app.dart snippet. Cross-fade 200 ms, none under reduced motion.
+- id: "3"
+  title: Shared components and the navigation shell
+  description: >-
+    Build the ui/components set (PencilSwatch, GradeBadge, ApproxNote, NoticeBanner, EmptyState, SkeletonList, HarmonySlotCard, MatchRow, ControlsPanel) and restyle the shell with the extended-rail wordmark, scroll hairline and dot badges (CAP-4, CAP-5, CAP-13 building blocks).
+    Four destinations stay.
+  invoke_dev_with: >-
+    Unattended run: do not stop for review; continue to the next story when done.
+    Component specs live in docs/design/design-system/components/<Name>/README.md. Every state-matrix state must carry colour + glyph + word; add widget tests per component.
+- id: "4"
+  title: Wheel as a measuring instrument
+  description: >-
+    Redraw the wheel (bars, labelled rings, rim ticks, family spokes, fixed neutral arc ring, readout, Model badge), add the harmony chip row with sliders, visible HarmonySlots and medium/expanded layouts (CAP-6).
+    Family-crossing haptic becomes mediumImpact; Page Up/Down and Home keys (CAP-14 wheel parts).
+  invoke_dev_with: >-
+    Unattended run: do not stop for review; continue to the next story when done.
+    wheel_layout.dart and wheel_spin.dart stay unchanged. Drop familyTints/temperatureTints. Neutrals stay reachable by Previous/Next, keyboard and TalkBack. Update test/goldens/wheel_*.
+- id: "5"
+  title: Extract with match list and controls peek sheet
+  description: >-
+    Compact Extract becomes photo, quick chips, vertical MatchRow list and a persistent Controls peek sheet; add the permission-denied state and theme markers, loupe, value study and cropper (CAP-7).
+    Medium/expanded follow template 1.
+  invoke_dev_with: >-
+    Unattended run: do not stop for review; continue to the next story when done.
+    Keep every behaviour of extract_controls.dart and swatch_strip.dart (locks, next best, top-3 sheet, value study, white balance, Clear in overflow, loupe). Existing tests must keep passing.
+- id: "6"
+  title: Swatches library, list-detail and save dialog
+  description: >-
+    Restyle search, chips, SwatchCards and the empty/no-results/error states, add list-detail panes on medium/expanded, and add the strip preview to the Save swatch dialog (CAP-8).
+  invoke_dev_with: >-
+    Unattended run: do not stop for review; continue to the next story when done.
+    Selection survives a window-class change; empty detail pane reads "Select a swatch".
+- id: "7"
+  title: Swatch detail with paper-mat hero
+  description: >-
+    Add the paper-mat hero strip, move Re-match into the not-owned banner, make swap an inline row and Export the filled action (CAP-9).
+  invoke_dev_with: >-
+    Unattended run: do not stop for review; continue to the next story when done.
+    Every existing action and undo snackbar in swatch_detail_screen.dart keeps working.
+- id: "8"
+  title: Export sheet and artwork
+  description: >-
+    Restyle the export sheet and change card/PDF artwork to mono pen numbers, labels under the chips and the Pigmento wordmark footer (CAP-10).
+  invoke_dev_with: >-
+    Unattended run: do not stop for review; continue to the next story when done.
+    Artwork is theme-independent (paper). Bundle Noto Sans Mono into the PDF. Update test/goldens/swatch_card_*.
+- id: "9"
+  title: My pencils and Shopping list
+  description: >-
+    Restyle PencilTile (owned, missing, Measured, Single, Lost), the header and the pencil sheet, and the Shopping list rows with dashed missing swatches (CAP-11).
+  invoke_dev_with: >-
+    Unattended run: do not stop for review; continue to the next story when done.
+    Single = UserCollection.added, Lost = UserCollection.removed. No edit mode. Tap still opens the pencil sheet, never toggles ownership.
+- id: "10"
+  title: Onboarding, walkthrough and splash
+  description: >-
+    Add the onboarding step indicator, radio cards and box strips, restyle the walkthrough rows with destination icons, and show the splash progress state after 400 ms (CAP-12).
+  invoke_dev_with: >-
+    Unattended run: do not stop for review; continue to the next story when done.
+    Keep the two onboarding steps and their copy; keep the walkthrough coverage test passing.
+- id: "11"
+  title: States, accessibility and raw-colour sweep
+  description: >-
+    Make every error an EmptyState with Retry and every loading state a skeleton or shimmer, then run the accessibility pass (200 % font, semantics, focus rings, reduced motion, keyboard on lists) and add the raw-colour check (CAP-13, CAP-14).
+  invoke_dev_with: >-
+    Last story of the unattended run: when done, report the whole run to the user for device testing.
+    The raw-colour check fails on any Color(0x...) literal in lib/ outside lib/ui/themes/ that is not pencil data.

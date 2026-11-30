@@ -1,8 +1,12 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app/nav_badges.dart';
 import '../app/routes.dart';
 import 'breakpoints.dart';
+import 'tokens/glyphs.dart';
+import 'tokens/pigmento_tokens.dart';
 
 /// One top-level shell destination. The order matches the shell branches
 /// in `app/router.dart`.
@@ -14,30 +18,30 @@ class AppDestination {
   });
 
   final String label;
-  final IconData icon;
-  final IconData selectedIcon;
+  final Widget icon;
+  final Widget selectedIcon;
 }
 
 const List<AppDestination> appDestinations = [
   AppDestination(
     label: 'Wheel',
-    icon: Icons.palette_outlined,
-    selectedIcon: Icons.palette,
+    icon: PigmentoGlyph(PigmentoGlyphType.wheel),
+    selectedIcon: PigmentoGlyph(PigmentoGlyphType.wheel),
   ),
   AppDestination(
     label: 'Extract',
-    icon: Icons.colorize_outlined,
-    selectedIcon: Icons.colorize,
+    icon: Icon(Icons.colorize_outlined),
+    selectedIcon: Icon(Icons.colorize),
   ),
   AppDestination(
     label: 'Swatches',
-    icon: Icons.grid_view_outlined,
-    selectedIcon: Icons.grid_view,
+    icon: Icon(Icons.grid_view_outlined),
+    selectedIcon: Icon(Icons.grid_view),
   ),
   AppDestination(
     label: 'My pencils',
-    icon: Icons.edit_outlined,
-    selectedIcon: Icons.edit,
+    icon: Icon(Icons.edit_outlined),
+    selectedIcon: Icon(Icons.edit),
   ),
 ];
 
@@ -51,30 +55,93 @@ String walkthroughSectionOfBranch(int index) => switch (index) {
 };
 
 /// Shell scaffold that picks its navigation from the available width:
-/// a bottom bar (compact), a rail (medium) or an extended rail (expanded).
-class AdaptiveScaffold extends StatelessWidget {
+/// a bottom bar (compact), a rail (medium) or an extended rail with the
+/// wordmark (expanded). The app bar gains a hairline once content scrolls
+/// under it.
+class AdaptiveScaffold extends ConsumerStatefulWidget {
   const AdaptiveScaffold({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
+  @override
+  ConsumerState<AdaptiveScaffold> createState() => _AdaptiveScaffoldState();
+}
+
+class _AdaptiveScaffoldState extends ConsumerState<AdaptiveScaffold> {
+  bool _scrolledUnder = false;
+
+  StatefulNavigationShell get _shell => widget.navigationShell;
+
   void _onDestinationSelected(int index) {
-    navigationShell.goBranch(
+    if (index != _shell.currentIndex) _scrolledUnder = false;
+    _shell.goBranch(
       index,
       // Re-tapping the current tab returns to that branch's root.
-      initialLocation: index == navigationShell.currentIndex,
+      initialLocation: index == _shell.currentIndex,
     );
+  }
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth == 0 && n.metrics.axis == Axis.vertical) {
+      final under = n.metrics.extentBefore > 0;
+      if (under != _scrolledUnder) setState(() => _scrolledUnder = under);
+    }
+    return false;
+  }
+
+  /// [icon] with a 6 dp dot when [on]; the dot is announced as [meaning].
+  Widget _badged(Widget icon, bool on, String meaning) {
+    if (!on) return icon;
+    return Semantics(
+      label: meaning,
+      child: Badge(
+        smallSize: 6,
+        backgroundColor: Theme.of(context).colorScheme.onSurface,
+        child: icon,
+      ),
+    );
+  }
+
+  List<(AppDestination, Widget, Widget)> _destinations() {
+    final badges = ref.watch(navBadgesProvider);
+    return [
+      for (final (i, d) in appDestinations.indexed)
+        () {
+          final (on, meaning) = switch (i) {
+            2 => (badges.swatches, 'Some swatches have pencils not owned'),
+            3 => (badges.pencils, 'The shopping list has suggestions'),
+            _ => (false, ''),
+          };
+          return (
+            d,
+            _badged(d.icon, on, meaning),
+            _badged(d.selectedIcon, on, meaning),
+          );
+        }(),
+    ];
   }
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final windowClass = windowClassForWidth(MediaQuery.sizeOf(context).width);
-    final selectedIndex = navigationShell.currentIndex;
+    final selectedIndex = _shell.currentIndex;
+    final hairline = BorderSide(color: scheme.outlineVariant);
 
     final appBar = AppBar(
       title: Text(appDestinations[selectedIndex].label),
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(1),
+        child: SizedBox(
+          key: const ValueKey('app-bar-hairline'),
+          height: 1,
+          child: ColoredBox(
+            color: _scrolledUnder ? scheme.outlineVariant : Colors.transparent,
+          ),
+        ),
+      ),
       actions: [
-        if (navigationShell.shellRouteContext.routerState.uri.path ==
-            AppRoutes.pencils)
+        if (_shell.shellRouteContext.routerState.uri.path == AppRoutes.pencils)
           IconButton(
             icon: const Icon(Icons.shopping_cart_outlined),
             tooltip: 'Shopping list',
@@ -94,22 +161,30 @@ class AdaptiveScaffold extends StatelessWidget {
         ),
       ],
     );
+    final body = NotificationListener<ScrollNotification>(
+      onNotification: _onScroll,
+      child: _shell,
+    );
+    final destinations = _destinations();
 
     if (windowClass == WindowClass.compact) {
       return Scaffold(
         appBar: appBar,
-        body: navigationShell,
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: selectedIndex,
-          onDestinationSelected: _onDestinationSelected,
-          destinations: [
-            for (final d in appDestinations)
-              NavigationDestination(
-                icon: Icon(d.icon),
-                selectedIcon: Icon(d.selectedIcon),
-                label: d.label,
-              ),
-          ],
+        body: body,
+        bottomNavigationBar: DecoratedBox(
+          decoration: BoxDecoration(border: Border(top: hairline)),
+          child: NavigationBar(
+            selectedIndex: selectedIndex,
+            onDestinationSelected: _onDestinationSelected,
+            destinations: [
+              for (final (d, icon, selectedIcon) in destinations)
+                NavigationDestination(
+                  icon: icon,
+                  selectedIcon: selectedIcon,
+                  label: d.label,
+                ),
+            ],
+          ),
         ),
       );
     }
@@ -121,22 +196,46 @@ class AdaptiveScaffold extends StatelessWidget {
         children: [
           NavigationRail(
             extended: extended,
+            minExtendedWidth: Sizes.railExtended,
+            // The extended rail marks the row with a tonal indicator.
+            indicatorColor: extended ? scheme.primaryContainer : null,
+            selectedIconTheme: extended
+                ? IconThemeData(color: scheme.onPrimaryContainer)
+                : null,
             labelType: extended
                 ? NavigationRailLabelType.none
                 : NavigationRailLabelType.all,
+            leading: extended
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      Space.s2,
+                      Space.s2,
+                      Space.s2,
+                      Space.s4,
+                    ),
+                    child: SizedBox(
+                      width: Sizes.railExtended - Space.s8,
+                      child: Text(
+                        'Pigmento',
+                        key: const ValueKey('rail-wordmark'),
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                  )
+                : null,
             selectedIndex: selectedIndex,
             onDestinationSelected: _onDestinationSelected,
             destinations: [
-              for (final d in appDestinations)
+              for (final (d, icon, selectedIcon) in destinations)
                 NavigationRailDestination(
-                  icon: Icon(d.icon),
-                  selectedIcon: Icon(d.selectedIcon),
+                  icon: icon,
+                  selectedIcon: selectedIcon,
                   label: Text(d.label),
                 ),
             ],
           ),
           const VerticalDivider(width: 1, thickness: 1),
-          Expanded(child: navigationShell),
+          Expanded(child: body),
         ],
       ),
     );

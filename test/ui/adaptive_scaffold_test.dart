@@ -18,6 +18,7 @@ import 'package:pigmento/features/swatches/swatches_screen.dart';
 import 'package:pigmento/features/wheel/wheel_controller.dart';
 import 'package:pigmento/features/wheel/wheel_screen.dart';
 import 'package:pigmento/ui/theme.dart';
+import 'package:pigmento/ui/tokens/glyphs.dart';
 import 'package:pigmento/ui/themes/graphite_dark.dart';
 import 'package:pigmento/ui/themes/graphite_light.dart';
 
@@ -244,6 +245,61 @@ void main() {
       expect(_path(router), AppRoutes.swatch(1));
       expect(find.byType(SwatchDetailScreen), findsOneWidget);
       expect(find.text(swatchNotFoundText), findsNothing);
+    });
+  });
+
+  group('Instrument shell', () {
+    testWidgets('expanded shows the wordmark; medium does not', (tester) async {
+      await _pumpApp(tester, 1000);
+      expect(find.byKey(const ValueKey('rail-wordmark')), findsOneWidget);
+      expect(find.text('Pigmento'), findsOneWidget);
+    });
+
+    testWidgets('medium has no wordmark', (tester) async {
+      await _pumpApp(tester, 700);
+      expect(find.byKey(const ValueKey('rail-wordmark')), findsNothing);
+    });
+
+    testWidgets('Wheel uses the wheel glyph', (tester) async {
+      await _pumpApp(tester, 400);
+      expect(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.byType(PigmentoGlyph),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Swatches gets a dot when a swatch has pencils not owned', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await _pumpApp(
+        tester,
+        400,
+        seed: (db, dir) =>
+            SwatchRepository(db, directory: () async => dir).create(
+              name: 'Has missing',
+              systemId: supracolorId,
+              source: SwatchSource.picks,
+              entries: const [
+                // 999 is in no box, so it is never owned.
+                SwatchEntry(code: '999', name: 'Nobody', hex: '#123456'),
+              ],
+            ),
+      );
+      expect(find.byType(Badge), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp('Some swatches have pencils not owned')),
+        findsOneWidget,
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('no dots without reasons', (tester) async {
+      await _pumpApp(tester, 400);
+      expect(find.byType(Badge), findsNothing);
     });
   });
 }

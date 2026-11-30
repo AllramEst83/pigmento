@@ -263,6 +263,11 @@ class ExtractController extends Notifier<ExtractState> {
   /// The displayed photo, disposed when replaced or on dispose.
   ui.Image? _display;
 
+  /// What [clear] removed, kept until [undoClear], [discardClear] or the
+  /// next photo; null when there is nothing to undo.
+  _ClearedExtract? _cleared;
+  int _clearCount = 0;
+
   @override
   ExtractState build() {
     ref.listen(activePaletteProvider, (previous, next) {
@@ -270,7 +275,10 @@ class ExtractController extends Notifier<ExtractState> {
         state = state.copyWith(swaps: const {});
       }
     });
-    ref.onDispose(() => _display?.dispose());
+    ref.onDispose(() {
+      _display?.dispose();
+      _cleared?.state.photo?.display.dispose();
+    });
     return const ExtractState();
   }
 
@@ -358,6 +366,7 @@ class ExtractController extends Notifier<ExtractState> {
   }
 
   void _setPhoto(LoadedPhoto loaded, ExtractSettings settings) {
+    discardClear();
     final old = _display;
     _display = loaded.display;
     state = ExtractState(
@@ -503,6 +512,78 @@ class ExtractController extends Notifier<ExtractState> {
     _updateSettings(state.settings.copyWith(valueBands: c), extract: false);
   }
 
+  /// Whether [undoClear] can bring back a cleared extract.
+  bool get canUndoClear => _cleared != null;
+
+  /// Returns to the empty state: the photo, its colours and matches go, and
+  /// the stored extract is deleted so it does not reopen after a restart.
+  /// Preferences (count, mode, mood, sort, value settings) stay; per-photo
+  /// choices (locks, white balance) go. Saved swatches are not touched.
+  /// [undoClear] brings it back until the next photo or [discardClear].
+  /// Returns the id of this clear (for [discardClear]), or null when there
+  /// was nothing to clear.
+  int? clear() {
+    if (state.photo == null) return null;
+    discardClear();
+    // Drop any load or extraction still in flight for the cleared photo.
+    _pickToken++;
+    _generation++;
+    final cleared = _ClearedExtract(
+      id: ++_clearCount,
+      state: state,
+      photoId: _photoId,
+    );
+    _cleared = cleared;
+    _display = null;
+    _photoId = null;
+    state = ExtractState(
+      settings: state.settings.copyWith(
+        locked: const [],
+        whiteBalance: () => null,
+      ),
+      extractFailures: state.extractFailures,
+    );
+    _enqueueSave((store) async {
+      // Keep the stored photo's bytes so an undo can store it again.
+      cleared.stored = await store.load();
+      await store.clear();
+    });
+    return cleared.id;
+  }
+
+  /// Brings back the extract [clear] removed, as it was, and stores it
+  /// again. Does nothing when there is nothing to undo.
+  void undoClear() {
+    final cleared = _cleared;
+    if (cleared == null || state.photo != null) return;
+    _cleared = null;
+    _display = cleared.state.photo?.display;
+    _photoId = cleared.photoId;
+    state = cleared.state.copyWith(
+      busy: false,
+      pickingWhiteBalance: false,
+      extractFailures: state.extractFailures,
+    );
+    _enqueueSave((store) async {
+      final stored = cleared.stored;
+      if (stored == null || !ref.mounted || _cleared != null) return;
+      await store.savePhoto(stored.photo);
+    });
+    _saveSettings();
+    // Cleared mid-extraction: that result was dropped, so extract again.
+    if (state.result == null) _extract();
+  }
+
+  /// Forgets the extract [clear] removed, so it can no longer be undone.
+  /// With [id], only when it is still that clear's extract.
+  void discardClear([int? id]) {
+    final cleared = _cleared;
+    if (cleared == null || (id != null && id != cleared.id)) return;
+    _cleared = null;
+    final display = cleared.state.photo?.display;
+    if (display != null && !identical(display, _display)) display.dispose();
+  }
+
   /// Arms (or disarms) picking the white-balance spot with the next tap.
   void setPickingWhiteBalance(bool on) =>
       state = state.copyWith(pickingWhiteBalance: on);
@@ -574,6 +655,22 @@ class ExtractController extends Notifier<ExtractState> {
     );
     return TapOutcome.added;
   }
+}
+
+/// An extract removed by [ExtractController.clear], kept for undo.
+class _ClearedExtract {
+  _ClearedExtract({
+    required this.id,
+    required this.state,
+    required this.photoId,
+  });
+
+  final int id;
+  final ExtractState state;
+  final String? photoId;
+
+  /// The stored photo and settings, read just before they were deleted.
+  StoredExtract? stored;
 }
 
 /// One swatch of the strip: a pencil and the photo colours it stands for.

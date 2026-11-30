@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/breakpoints.dart';
+import 'extract_clear.dart';
 import 'extract_controller.dart';
 import 'extract_controls.dart';
 import 'extract_save.dart';
@@ -89,6 +90,8 @@ class _ExtractScreenState extends ConsumerState<ExtractScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
+                  const ExtractClearButton(),
+                  const SizedBox(width: 4),
                   const ExtractSaveButton(),
                   const SizedBox(width: 12),
                   FilledButton.tonalIcon(
@@ -112,9 +115,13 @@ class _ExtractScreenState extends ConsumerState<ExtractScreen> {
                   const SizedBox(height: stripHeight, child: _Strip()),
                   const Padding(
                     padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: ExtractSaveButton(),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        ExtractClearButton(),
+                        SizedBox(width: 4),
+                        ExtractSaveButton(),
+                      ],
                     ),
                   ),
                 ],
@@ -139,6 +146,7 @@ class _ExtractScreenState extends ConsumerState<ExtractScreen> {
                     padding: EdgeInsets.only(top: 8),
                     child: ExtractSaveButton(),
                   ),
+                  ExtractClearButton(),
                   Expanded(child: _Strip(axis: Axis.vertical)),
                 ],
               ),

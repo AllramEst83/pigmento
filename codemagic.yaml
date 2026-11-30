@@ -1,0 +1,33 @@
+workflows:
+  android-release-apk:
+    name: Android release APK
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      flutter: stable
+      java: 17
+      android_signing:
+        - pigmento_keystore   # reference name of the keystore uploaded in Codemagic
+    # Uncomment to build automatically on every push to main:
+    # triggering:
+    #   events:
+    #     - push
+    #   branch_patterns:
+    #     - pattern: main
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Build release APK
+        script: |
+          # BUILD_NUMBER is Codemagic's per-workflow counter, so every build gets a
+          # higher versionCode and installs as an update over the previous one.
+          flutter build apk --release --build-number=$BUILD_NUMBER
+    artifacts:
+      - build/app/outputs/flutter-apk/app-release.apk
+    publishing:
+      email:
+        recipients:
+          - you@example.com   # TODO: your email; the mail contains a download link to the APK
+        notify:
+          success: true
+          failure: true

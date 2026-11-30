@@ -301,5 +301,40 @@ void main() {
       await _pumpApp(tester, 400);
       expect(find.byType(Badge), findsNothing);
     });
+
+    testWidgets('Swatches list-detail: a card opens beside the list and the '
+        'selection survives a resize', (tester) async {
+      final router = await _pumpApp(
+        tester,
+        1000,
+        seed: (db, dir) =>
+            SwatchRepository(db, directory: () async => dir).create(
+              name: 'Beside',
+              systemId: supracolorId,
+              source: SwatchSource.picks,
+              entries: const [
+                SwatchEntry(code: '001', name: 'White', hex: '#FFFFFF'),
+              ],
+            ),
+      );
+      router.go(AppRoutes.swatches);
+      await tester.pumpAndSettle();
+      expect(find.text(selectSwatchText), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('swatch-card-1')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SwatchDetailScreen), findsOneWidget);
+      expect(find.byKey(const ValueKey('swatch-card-1')), findsOneWidget);
+
+      _setWidth(tester, 700);
+      await tester.pumpAndSettle();
+      expect(find.byType(SwatchDetailScreen), findsOneWidget);
+      expect(find.byKey(const ValueKey('swatch-card-1')), findsOneWidget);
+
+      // Compact: the detail alone.
+      _setWidth(tester, 400);
+      await tester.pumpAndSettle();
+      expect(find.byType(SwatchDetailScreen), findsOneWidget);
+      expect(find.byKey(const ValueKey('swatch-card-1')), findsNothing);
+    });
   });
 }

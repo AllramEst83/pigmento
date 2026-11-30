@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,7 +7,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
 import '../../core/model/swatch.dart';
 import '../../data/swatches/swatch_repository.dart';
+import '../../ui/breakpoints.dart';
+import '../../ui/components/empty_state.dart';
+import '../../ui/tokens/pigmento_tokens.dart';
 import 'swatch_card.dart';
+import 'swatch_detail_screen.dart';
 
 /// Largest width of a library card.
 const double swatchCardMaxWidth = 320;
@@ -37,10 +43,34 @@ bool passesFilter(Swatch swatch, SwatchFilter filter, Set<String> notOwned) =>
       SwatchFilter.notOwned => notOwned.isNotEmpty,
     };
 
+/// Shown in the detail pane before a swatch is chosen.
+const String selectSwatchText = 'Select a swatch';
+
+/// The swatch route: on compact the detail alone; wider, the library with
+/// the swatch selected beside it. The selection is the route, so it
+/// survives a change of window class.
+class SwatchRoute extends StatelessWidget {
+  const SwatchRoute({super.key, required this.id});
+
+  final int? id;
+
+  @override
+  Widget build(BuildContext context) {
+    final wide =
+        windowClassForWidth(MediaQuery.sizeOf(context).width) !=
+        WindowClass.compact;
+    return wide ? SwatchesScreen(selectedId: id) : SwatchDetailScreen(id: id);
+  }
+}
+
 /// The Swatches tab: every saved swatch, newest first, with search and
-/// filters. Tapping a card opens its detail.
+/// filters. Tapping a card opens its detail: pushed on compact, in a
+/// detail pane beside the list on medium and expanded.
 class SwatchesScreen extends ConsumerStatefulWidget {
-  const SwatchesScreen({super.key});
+  const SwatchesScreen({super.key, this.selectedId});
+
+  /// The swatch shown in the detail pane (wide windows only).
+  final int? selectedId;
 
   @override
   ConsumerState<SwatchesScreen> createState() => _SwatchesScreenState();
@@ -58,14 +88,52 @@ class _SwatchesScreenState extends ConsumerState<SwatchesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return switch (ref.watch(swatchesProvider)) {
+    final library = switch (ref.watch(swatchesProvider)) {
       AsyncValue(:final value?) when value.isEmpty => const _EmptyLibrary(),
       AsyncValue(:final value?) => _library(value),
-      AsyncError(:final error) => Center(
-        child: Text('Could not load your swatches: $error'),
+      AsyncError(:final error) => EmptyState.error(
+        title: 'Could not load your swatches',
+        error: error,
+        onRetry: () => ref.invalidate(swatchesProvider),
       ),
       _ => const Center(child: CircularProgressIndicator()),
     };
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // The window class, as the shell and SwatchRoute use it, so the
+        // route and the panes always agree.
+        final compact =
+            windowClassForWidth(MediaQuery.sizeOf(context).width) ==
+            WindowClass.compact;
+        if (compact) return library;
+        final double listWidth = (constraints.maxWidth * 0.4)
+            .clamp(math.min(320.0, constraints.maxWidth / 2), 480.0)
+            .toDouble();
+        final id = widget.selectedId;
+        return Row(
+          children: [
+            SizedBox(width: listWidth, child: library),
+            VerticalDivider(
+              width: 1,
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
+            Expanded(
+              child: id == null
+                  ? Center(
+                      key: const ValueKey('swatch-detail-empty'),
+                      child: Text(
+                        selectSwatchText,
+                        style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    )
+                  : SwatchDetailScreen(key: ValueKey('detail-$id'), id: id),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Widget _library(List<Swatch> all) {
@@ -90,7 +158,6 @@ class _SwatchesScreenState extends ConsumerState<SwatchesScreen> {
             decoration: InputDecoration(
               hintText: 'Search name, code or pencil',
               prefixIcon: const Icon(Icons.search),
-              border: const OutlineInputBorder(),
               suffixIcon: _search.text.isEmpty
                   ? null
                   : IconButton(
@@ -120,19 +187,34 @@ class _SwatchesScreenState extends ConsumerState<SwatchesScreen> {
         ),
         Expanded(
           child: shown.isEmpty
-              ? const Center(child: Text(noMatchesText))
+              ? EmptyState(
+                  icon: const Icon(Icons.search),
+                  title: noMatchesText,
+                  body: _search.text.isEmpty ? null : '“${_search.text}”',
+                  actions: [
+                    if (_search.text.isNotEmpty || _filter != SwatchFilter.all)
+                      OutlinedButton(
+                        onPressed: () => setState(() {
+                          _search.clear();
+                          _filter = SwatchFilter.all;
+                        }),
+                        child: const Text('Clear search'),
+                      ),
+                  ],
+                )
               : GridView.builder(
                   key: const ValueKey('swatch-grid'),
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: swatchCardMaxWidth,
                     mainAxisExtent: swatchCardHeight,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
+                    mainAxisSpacing: Space.s3,
+                    crossAxisSpacing: Space.s3,
                   ),
                   itemCount: shown.length,
                   itemBuilder: (context, i) => SwatchLibraryCard(
                     swatch: shown[i],
+                    selected: shown[i].id == widget.selectedId,
                     onTap: () => context.go(AppRoutes.swatch(shown[i].id)),
                   ),
                 ),
@@ -147,52 +229,24 @@ class _EmptyLibrary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.grid_view_outlined,
-              size: 48,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'No swatches yet',
-              style: theme.textTheme.titleMedium,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Save the colours of a photo from Extract, or a harmony or '
-              'your picks from the Wheel.',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              alignment: WrapAlignment.center,
-              children: [
-                FilledButton.tonalIcon(
-                  onPressed: () => context.go(AppRoutes.extract),
-                  icon: const Icon(Icons.colorize_outlined),
-                  label: const Text('Extract'),
-                ),
-                FilledButton.tonalIcon(
-                  onPressed: () => context.go(AppRoutes.wheel),
-                  icon: const Icon(Icons.palette_outlined),
-                  label: const Text('Wheel'),
-                ),
-              ],
-            ),
-          ],
+    return EmptyState(
+      icon: const Icon(Icons.grid_view_outlined),
+      title: 'No swatches yet',
+      body:
+          'Save the colours of a photo from Extract, or a harmony or your '
+          'picks from the Wheel.',
+      actions: [
+        FilledButton.tonalIcon(
+          onPressed: () => context.go(AppRoutes.extract),
+          icon: const Icon(Icons.colorize_outlined),
+          label: const Text('Extract'),
         ),
-      ),
+        FilledButton.tonalIcon(
+          onPressed: () => context.go(AppRoutes.wheel),
+          icon: const Icon(Icons.palette_outlined),
+          label: const Text('Wheel'),
+        ),
+      ],
     );
   }
 }

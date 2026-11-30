@@ -9,7 +9,6 @@ import '../features/pencils/collection_providers.dart';
 import '../features/pencils/pencils_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shopping/shopping_screen.dart';
-import '../features/swatches/swatch_detail_screen.dart';
 import '../features/swatches/swatches_screen.dart';
 import '../features/walkthrough/walkthrough_screen.dart';
 import '../features/wheel/wheel_screen.dart';
@@ -68,7 +67,7 @@ GoRouter createRouter({
                 routes: [
                   GoRoute(
                     path: ':id',
-                    builder: (context, state) => SwatchDetailScreen(
+                    builder: (context, state) => SwatchRoute(
                       id: int.tryParse(state.pathParameters['id']!),
                     ),
                   ),

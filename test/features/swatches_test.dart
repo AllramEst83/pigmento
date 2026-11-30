@@ -248,12 +248,14 @@ void main() {
     await _pump(tester, seed: _three, width: 1000);
     final w = tester.getSize(find.byKey(const ValueKey('swatch-card-1'))).width;
     expect(w, lessThanOrEqualTo(swatchCardMaxWidth));
-    // Three cards on one row.
+    // Wide windows: the list pane (two cards a row) beside the detail pane.
     final ys = {
-      for (final id in [1, 2, 3])
+      // Newest first: 3 and 2 share the first row.
+      for (final id in [3, 2])
         tester.getTopLeft(find.byKey(ValueKey('swatch-card-$id'))).dy,
     };
     expect(ys, hasLength(1));
+    expect(find.text(selectSwatchText), findsOneWidget);
   });
 
   testWidgets('search by name, entry code and entry name', (tester) async {

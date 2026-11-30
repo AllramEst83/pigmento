@@ -8,7 +8,9 @@ import '../../app/routes.dart';
 import '../../core/harmony/harmony_engine.dart' show HarmonyType;
 import '../../core/model/swatch.dart';
 import '../../data/swatches/swatch_repository.dart';
+import '../../ui/tokens/pigmento_tokens.dart';
 import '../pencils/collection_providers.dart';
+import 'swatch_card.dart' show SwatchColorStrip;
 
 /// Snackbar text when a swatch could not be stored.
 const String saveFailedMessage = "Couldn't save the swatch";
@@ -20,10 +22,15 @@ Future<String?> showSwatchNameDialog(
   required String initialName,
   String title = 'Save swatch',
   String action = 'Save',
+  List<SwatchEntry>? entries,
 }) => showDialog<String>(
   context: context,
-  builder: (_) =>
-      _NameDialog(initialName: initialName, title: title, action: action),
+  builder: (_) => _NameDialog(
+    initialName: initialName,
+    title: title,
+    action: action,
+    entries: entries,
+  ),
 );
 
 class _NameDialog extends StatefulWidget {
@@ -31,11 +38,15 @@ class _NameDialog extends StatefulWidget {
     required this.initialName,
     required this.title,
     required this.action,
+    this.entries,
   });
 
   final String initialName;
   final String title;
   final String action;
+
+  /// The colours being saved, previewed above the name.
+  final List<SwatchEntry>? entries;
 
   @override
   State<_NameDialog> createState() => _NameDialogState();
@@ -65,14 +76,33 @@ class _NameDialogState extends State<_NameDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(widget.title),
-      content: TextField(
-        key: const ValueKey('swatch-name-field'),
-        controller: _controller,
-        autofocus: true,
-        decoration: const InputDecoration(labelText: 'Name'),
-        textCapitalization: TextCapitalization.sentences,
-        onChanged: (_) => setState(() {}),
-        onSubmitted: (_) => _submit(),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.entries case final entries? when entries.isNotEmpty) ...[
+            ExcludeSemantics(
+              child: ClipRRect(
+                key: const ValueKey('save-strip-preview'),
+                borderRadius: BorderRadius.circular(Radii.sm),
+                child: SizedBox(
+                  height: 32,
+                  child: SwatchColorStrip(entries: entries),
+                ),
+              ),
+            ),
+            const SizedBox(height: Space.s4),
+          ],
+          TextField(
+            key: const ValueKey('swatch-name-field'),
+            controller: _controller,
+            autofocus: true,
+            decoration: const InputDecoration(labelText: 'Name'),
+            textCapitalization: TextCapitalization.sentences,
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => _submit(),
+          ),
+        ],
       ),
       actions: [
         TextButton(
@@ -117,7 +147,11 @@ Future<int?> saveSwatch(
     showSaveFailed(messenger);
     return null;
   }
-  final name = await showSwatchNameDialog(context, initialName: defaultName);
+  final name = await showSwatchNameDialog(
+    context,
+    initialName: defaultName,
+    entries: entries,
+  );
   if (name == null) return null;
   try {
     final bytes = await safeThumbnail;

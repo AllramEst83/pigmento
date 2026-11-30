@@ -16,3 +16,9 @@
 - source_spec: `_bmad-output/specs/spec-pencil-palette/stories/7-wheel-interaction-haptics-accessibility-harmony-overlay.md`
   summary: Story 10 adds long-press on a wheel dot to add that pencil to the current swatch (wheel-browser.md).
   evidence: human decision in story 7: swatches do not exist yet, so long-press moves to the swatch story.
+- source_spec: `_bmad-output/specs/spec-pencil-palette/stories/8-photo-extraction-engine.md`
+  summary: Story 9 should decode picked photos natively at reduced size (e.g. `ui.instantiateImageCodec` with a target size, EXIF-aware) and hand RGBA to the core engine, with an engine entry point that accepts pixels and lets count/mode/mood/tap-to-pick reuse one normalised image instead of re-decoding.
+  evidence: medium. The pure-Dart `image` decode of 12 MP phone JPEGs took about 4–5 s each on the dev host, against the CAP-3 aim of under 1 s on a phone; `extract()` only takes bytes, and `sampleAt` needs a `NormalizedImage` the byte entry points never return.
+- source_spec: `_bmad-output/specs/spec-pencil-palette/stories/8-photo-extraction-engine.md`
+  summary: Convert non-sRGB photos (Display P3 ICC profiles) to sRGB before extraction, or document the sRGB assumption.
+  evidence: low, unverified. The three fixture originals are sRGB-tagged; whether user phones produce P3 JPEGs is unknown.

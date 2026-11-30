@@ -58,4 +58,26 @@ void main() {
       }
     }
   });
+
+  test(
+    'lib/core/extraction imports only dart:, package:image and lib/core',
+    () {
+      final files = _dartFiles('lib/core/extraction');
+      expect(files, isNotEmpty);
+      final coreDir = Directory('lib/core').absolute.uri;
+      for (final f in files) {
+        for (final uri in _imports(f)) {
+          if (uri.startsWith('dart:') || uri.startsWith('package:image/')) {
+            continue;
+          }
+          expect(uri.contains(':'), isFalse, reason: '${f.path} imports $uri');
+          expect(
+            f.absolute.uri.resolve(uri).path.startsWith(coreDir.path),
+            isTrue,
+            reason: '${f.path} imports $uri, which leaves lib/core',
+          );
+        }
+      }
+    },
+  );
 }

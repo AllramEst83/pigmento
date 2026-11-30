@@ -93,7 +93,7 @@ class SwatchDetailScreen extends ConsumerWidget {
       ),
       _ => const _Frame(
         title: 'Swatch',
-        child: Center(child: CircularProgressIndicator()),
+        child: SkeletonList(label: 'Loading the swatch…'),
       ),
     };
   }

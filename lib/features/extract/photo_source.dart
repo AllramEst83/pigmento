@@ -5,7 +5,7 @@ import 'package:flutter/services.dart' show MethodChannel, PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:material_ui/material_ui.dart' show Color, Colors;
+import 'package:material_ui/material_ui.dart' show Colors;
 
 /// Where a photo comes from.
 enum PhotoOrigin { camera, gallery }
@@ -88,7 +88,7 @@ class PlatformPhotoSource implements PhotoSource {
           toolbarColor: Colors.black,
           toolbarWidgetColor: Colors.white,
           backgroundColor: Colors.black,
-          dimmedLayerColor: const Color(0xB3000000),
+          dimmedLayerColor: Colors.black.withValues(alpha: 0.7),
           activeControlsWidgetColor: Colors.white,
           statusBarLight: false,
           navBarLight: false,

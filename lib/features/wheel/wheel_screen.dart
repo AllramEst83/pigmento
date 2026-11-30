@@ -71,7 +71,7 @@ class WheelScreen extends ConsumerWidget {
         error: error,
         onRetry: () => ref.invalidate(wheelLayoutProvider),
       ),
-      _ => const Center(child: CircularProgressIndicator()),
+      _ => const SkeletonList(label: 'Loading your pencils…'),
     };
   }
 }

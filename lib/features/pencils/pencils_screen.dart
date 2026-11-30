@@ -31,7 +31,7 @@ class PencilsScreen extends ConsumerWidget {
         error: error,
         onRetry: () => ref.invalidate(collectionStatusProvider),
       ),
-      _ => const Center(child: CircularProgressIndicator()),
+      _ => const SkeletonList(label: 'Loading your collection…'),
     };
   }
 }

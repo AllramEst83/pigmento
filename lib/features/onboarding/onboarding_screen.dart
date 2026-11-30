@@ -109,7 +109,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             error: error,
             onRetry: () => ref.invalidate(systemSummariesProvider),
           ),
-          _ => const Center(child: CircularProgressIndicator()),
+          _ => const SkeletonList(count: 3, rowHeight: 96, label: 'Loading…'),
         },
       ),
     );
@@ -279,7 +279,7 @@ class _BoxStep extends ConsumerWidget {
         error: error,
         onRetry: () => ref.invalidate(colorSystemProvider(systemId)),
       ),
-      _ => const Center(child: CircularProgressIndicator()),
+      _ => const SkeletonList(count: 3, rowHeight: 96, label: 'Loading…'),
     };
   }
 }

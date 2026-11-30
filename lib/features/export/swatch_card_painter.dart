@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart' show CustomPainter;
 import '../../core/color/cielab.dart';
 import '../../core/color/srgb.dart';
 import '../../core/export/export_labels.dart';
+import '../../ui/themes/graphite_light.dart';
 import '../../ui/tokens/glyphs.dart';
 import '../../core/export/swatch_csv.dart' show oneDecimal;
 import '../../core/model/swatch.dart';
@@ -56,10 +57,15 @@ const double chipLabelGap = 8;
 
 /// The export ground and inks: the `paper` roles, identical in every theme,
 /// so exports never change with the app theme.
-const Color cardBackground = Color(0xFFFFFFFF); // paper
-const Color paperInk = Color(0xFF16181B); // on-paper
-const Color paperInkVariant = Color(0xFF50555C); // on-paper-variant
-const Color footerTextColor = paperInkVariant;
+// The paper roles are the same in every theme (the theme contract test
+// checks paper), so exports never change with the app theme.
+final Color cardBackground = graphiteLight.paper;
+final Color paperInk = graphiteLight.onPaper;
+final Color paperInkVariant = graphiteLight.onPaperVariant;
+
+/// The hairline around chips on paper: the light theme's swatch well.
+final Color paperWell = graphiteLight.swatchWell;
+final Color footerTextColor = paperInkVariant;
 
 /// The brand wordmark in the card footer.
 const String cardWordmark = 'Pigmento';
@@ -273,7 +279,7 @@ class SwatchCardPainter extends CustomPainter {
       Offset(footer.left + cardMargin, footer.top),
       Offset(footer.right - cardMargin, footer.top),
       Paint()
-        ..color = const Color(0x2E000000)
+        ..color = paperWell
         ..strokeWidth = 1,
     );
     const mark = 28.0;
@@ -283,13 +289,13 @@ class SwatchCardPainter extends CustomPainter {
     );
     canvas.save();
     canvas.translate(markAt.dx, markAt.dy);
-    const PigmentoGlyphPainter(
+    PigmentoGlyphPainter(
       PigmentoGlyphType.wheel,
       paperInk,
     ).paint(canvas, const Size.square(mark));
     canvas.restore();
     final brand = TextPainter(
-      text: const TextSpan(
+      text: TextSpan(
         text: cardWordmark,
         style: TextStyle(
           color: paperInk,
@@ -310,7 +316,7 @@ class SwatchCardPainter extends CustomPainter {
     final tp = TextPainter(
       text: TextSpan(
         text: spec.footer,
-        style: const TextStyle(
+        style: TextStyle(
           color: footerTextColor,
           fontFamily: 'NotoSans',
           fontSize: footerFontSize * 0.85,
@@ -354,7 +360,7 @@ class SwatchCardPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
-        ..color = const Color(0x2E000000), // swatch-well on paper
+        ..color = paperWell,
     );
 
     final lines = chipLabelLines(entry, spec.labels);

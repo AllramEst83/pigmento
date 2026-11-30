@@ -1,16 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/pencils/pencil_tile.dart' show colorFromHex;
 import '../themes/theme_registry.dart';
 import '../tokens/pigmento_tokens.dart';
 
 /// The five pencils every theme preview shows: 010 Yellow, 030 Orange,
 /// 070 Scarlet, 140 Ultramarine, 220 Grass green (chart hex values).
-const List<Color> _previewPencils = [
-  Color(0xFFFBC81E),
-  Color(0xFFF47216),
-  Color(0xFFDB1F26),
-  Color(0xFF1959A6),
-  Color(0xFF1AAE59),
+final List<Color> _previewPencils = [
+  for (final hex in ['#FBC81E', '#F47216', '#DB1F26', '#1959A6', '#1AAE59'])
+    colorFromHex(hex),
 ];
 
 /// Radio list of themes: System, then every registered theme. The two

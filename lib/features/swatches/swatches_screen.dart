@@ -96,7 +96,7 @@ class _SwatchesScreenState extends ConsumerState<SwatchesScreen> {
         error: error,
         onRetry: () => ref.invalidate(swatchesProvider),
       ),
-      _ => const Center(child: CircularProgressIndicator()),
+      _ => const SkeletonList(rowHeight: 72, label: 'Loading your swatches…'),
     };
     return LayoutBuilder(
       builder: (context, constraints) {

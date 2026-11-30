@@ -40,7 +40,7 @@ ThemeData buildTheme(PigmentoTokens t) {
     surfaceBright: t.surfaceBright,
     scrim: t.scrim,
     shadow: t.shadow,
-    surfaceTint: const Color(0x00000000),
+    surfaceTint: Colors.transparent,
   );
   final text = pigmentoTextTheme.apply(
     bodyColor: t.onSurface,

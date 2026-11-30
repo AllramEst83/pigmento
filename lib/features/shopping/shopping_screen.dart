@@ -72,9 +72,10 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     final list = ref.watch(shoppingListProvider);
     final hasTargets = ref.watch(shoppingTargetsProvider).isNotEmpty;
     final Widget body = switch (list) {
-      AsyncError(:final error) => _Message(
+      AsyncError(:final error) => EmptyState.error(
         title: 'Could not build the list',
-        text: '$error',
+        error: error,
+        onRetry: () => ref.invalidate(shoppingListProvider),
       ),
       AsyncData(:final value) when !hasTargets || value.isEmpty =>
         hasTargets
@@ -88,7 +89,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
                 text: noTargetsText,
               ),
       AsyncData(:final value) => _SuggestionList(suggestions: value),
-      _ => const Center(child: CircularProgressIndicator()),
+      _ => const SkeletonList(label: 'Building the list…'),
     };
     return Scaffold(
       appBar: AppBar(primary: false, title: const Text('Shopping list')),

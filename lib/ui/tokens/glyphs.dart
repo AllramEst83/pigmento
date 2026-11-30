@@ -46,7 +46,7 @@ class PigmentoGlyph extends StatelessWidget {
   Widget build(BuildContext context) {
     final iconTheme = IconTheme.of(context);
     final s = size ?? iconTheme.size ?? 24;
-    final c = color ?? iconTheme.color ?? const Color(0xFF000000);
+    final c = color ?? iconTheme.color ?? Colors.black;
     final glyph = SizedBox.square(
       dimension: s,
       child: CustomPaint(painter: PigmentoGlyphPainter(type, c)),

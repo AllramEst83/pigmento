@@ -361,6 +361,13 @@ const List<WalkthroughSection> walkthroughSections = [
             'missing.',
       ),
       WalkthroughItem(
+        'Owned, Missing, Single, Lost, Measured',
+        'Each tile says how you have it. Missing pencils are a dashed '
+            'outline; Single (plus badge) is one you bought loose; Lost '
+            '(slashed badge) is a box pencil you no longer have; Measured '
+            '(diamond) uses your own measured colour.',
+      ),
+      WalkthroughItem(
         'Tap a pencil / I own this',
         'Opens the pencil’s details. I own this adds a single you bought or '
             'removes one you lost.',

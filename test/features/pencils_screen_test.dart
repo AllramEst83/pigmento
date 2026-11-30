@@ -19,7 +19,8 @@ Future<ProviderContainer> _pumpPencils(
   Future<void> Function()? seed,
   TextScaler textScaler = TextScaler.noScaling,
 }) async {
-  setTestView(tester, 400, height: 4000);
+  // Tall enough to build all 120 tiles (30 rows of 4).
+  setTestView(tester, 400, height: 4400);
   await tester.runAsync(() async {
     // Own system repository: see onboarding_flow_test.
     await CollectionRepository(
@@ -250,5 +251,40 @@ void main() {
     await _toggleShowAll(tester);
     expect(tester.takeException(), isNull);
     expect(find.byType(PencilTile), findsWidgets);
+  });
+
+  testWidgets('a removed box pencil reads Lost; an added single reads '
+      'Single', (tester) async {
+    await _pumpPencils(
+      tester,
+      db,
+      seed: () async {
+        final repo = CollectionRepository(db, testSystems());
+        // 010 is in the 80 box; 002 is not.
+        await repo.setOwned('010', false, systemId: supracolorId);
+        await repo.setOwned('002', true, systemId: supracolorId);
+      },
+    );
+    await _toggleShowAll(tester);
+    expect(tester.widget<PencilTile>(_tile('010')).state, PencilTileState.lost);
+    expect(
+      find.descendant(of: _tile('010'), matching: find.text('Lost')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: _tile('010'),
+        matching: find.byKey(const ValueKey('lost-badge')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester.widget<PencilTile>(_tile('002')).state,
+      PencilTileState.single,
+    );
+    expect(
+      find.descendant(of: _tile('002'), matching: find.text('Single')),
+      findsOneWidget,
+    );
   });
 }

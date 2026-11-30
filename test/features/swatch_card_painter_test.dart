@@ -129,10 +129,7 @@ void main() {
     test('labels sit on paper under the colour, so cells grow with them', () {
       expect(chipCellHeight(defaultExportLabels), chipHeight);
       final all = ExportLabel.values.toSet();
-      expect(
-        chipCellHeight(all),
-        minChipColorHeight + chipLabelsHeight(all),
-      );
+      expect(chipCellHeight(all), minChipColorHeight + chipLabelsHeight(all));
       expect(chipCellHeight(all), greaterThan(chipHeight));
       final l = SwatchCardLayout.of(
         SwatchCardSpec(

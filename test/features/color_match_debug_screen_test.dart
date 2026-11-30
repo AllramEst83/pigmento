@@ -12,6 +12,7 @@ import 'package:pigmento/features/debug/color_match_debug_screen.dart';
 import 'package:pigmento/features/pencils/collection_providers.dart';
 import 'package:pigmento/features/settings/settings_screen.dart';
 import 'package:pigmento/ui/theme.dart';
+import 'package:pigmento/ui/themes/graphite_dark.dart';
 
 import '../helpers/collection_harness.dart';
 
@@ -33,7 +34,7 @@ Future<List<ColorItem>> _pumpDebug(WidgetTester tester, AppDatabase db) async {
     ProviderScope(
       overrides: collectionOverrides(db, testSystems()),
       child: MaterialApp(
-        theme: AppTheme.dark(),
+        theme: buildTheme(graphiteDark),
         home: const ColorMatchDebugScreen(),
       ),
     ),
@@ -59,7 +60,7 @@ Future<void> _pumpWithPalette(
     ProviderScope(
       overrides: [activePaletteProvider.overrideWithValue(AsyncData(palette))],
       child: MaterialApp(
-        theme: AppTheme.dark(),
+        theme: buildTheme(graphiteDark),
         home: const ColorMatchDebugScreen(),
       ),
     ),

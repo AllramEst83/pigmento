@@ -8,6 +8,7 @@ import 'package:pigmento/features/pencils/collection_providers.dart';
 import 'package:pigmento/features/pencils/pencil_tile.dart';
 import 'package:pigmento/features/pencils/pencils_screen.dart';
 import 'package:pigmento/ui/theme.dart';
+import 'package:pigmento/ui/themes/graphite_dark.dart';
 
 import '../helpers/collection_harness.dart';
 
@@ -32,7 +33,7 @@ Future<ProviderContainer> _pumpPencils(
     ProviderScope(
       overrides: collectionOverrides(db, testSystems()),
       child: MaterialApp(
-        theme: AppTheme.dark(),
+        theme: buildTheme(graphiteDark),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaler: textScaler),
           child: child!,

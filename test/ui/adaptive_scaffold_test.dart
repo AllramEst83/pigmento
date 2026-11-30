@@ -18,6 +18,8 @@ import 'package:pigmento/features/swatches/swatches_screen.dart';
 import 'package:pigmento/features/wheel/wheel_controller.dart';
 import 'package:pigmento/features/wheel/wheel_screen.dart';
 import 'package:pigmento/ui/theme.dart';
+import 'package:pigmento/ui/themes/graphite_dark.dart';
+import 'package:pigmento/ui/themes/graphite_light.dart';
 
 import '../helpers/collection_harness.dart';
 
@@ -54,8 +56,8 @@ Future<GoRouter> _pumpApp(
         swatchDirectoryProvider.overrideWithValue(() async => dir),
       ],
       child: MaterialApp.router(
-        theme: AppTheme.light(),
-        darkTheme: AppTheme.dark(),
+        theme: buildTheme(graphiteLight),
+        darkTheme: buildTheme(graphiteDark),
         themeMode: ThemeMode.dark,
         routerConfig: router,
       ),

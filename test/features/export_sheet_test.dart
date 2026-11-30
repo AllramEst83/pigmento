@@ -30,6 +30,7 @@ import 'package:pigmento/features/export/swatch_card_painter.dart';
 import 'package:pigmento/features/export/swatch_pdf.dart';
 import 'package:pigmento/features/swatches/swatch_detail_screen.dart';
 import 'package:pigmento/ui/theme.dart';
+import 'package:pigmento/ui/themes/graphite_light.dart';
 
 import '../helpers/collection_harness.dart';
 import '../helpers/palettes.dart';
@@ -158,7 +159,7 @@ Future<_Harness> _pump(
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.light(),
+        theme: buildTheme(graphiteLight),
         home: SwatchDetailScreen(id: id),
       ),
     ),

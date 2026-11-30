@@ -16,6 +16,7 @@ import 'package:pigmento/features/pencils/collection_providers.dart';
 import 'package:pigmento/features/swatches/swatch_detail_screen.dart';
 import 'package:pigmento/features/swatches/swatches_screen.dart';
 import 'package:pigmento/ui/theme.dart';
+import 'package:pigmento/ui/themes/graphite_dark.dart';
 
 import '../helpers/collection_harness.dart';
 import '../helpers/palettes.dart';
@@ -134,7 +135,7 @@ Future<(ProviderContainer, _Seed, GoRouter)> _pump(
       ],
       child: MaterialApp.router(
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.dark(),
+        theme: buildTheme(graphiteDark),
         routerConfig: router,
       ),
     ),

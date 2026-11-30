@@ -9,6 +9,7 @@ import 'package:pigmento/features/wheel/wheel_haptics.dart';
 import 'package:pigmento/features/wheel/wheel_painter.dart';
 import 'package:pigmento/features/wheel/wheel_screen.dart';
 import 'package:pigmento/ui/theme.dart';
+import 'package:pigmento/ui/themes/graphite_dark.dart';
 
 import 'collection_harness.dart';
 
@@ -33,7 +34,7 @@ Future<ProviderContainer> pumpWheel(
       overrides: [...collectionOverrides(db, testSystems()), ...overrides],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.dark(),
+        theme: buildTheme(graphiteDark),
         home: const Scaffold(body: WheelScreen()),
       ),
     ),

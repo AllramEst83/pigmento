@@ -18,6 +18,7 @@ import 'package:pigmento/features/extract/extract_store.dart';
 import 'package:pigmento/features/extract/photo_loader.dart';
 import 'package:pigmento/features/extract/photo_source.dart';
 import 'package:pigmento/ui/theme.dart';
+import 'package:pigmento/ui/themes/graphite_dark.dart';
 
 import 'collection_harness.dart';
 
@@ -199,7 +200,7 @@ Future<ProviderContainer> pumpExtract(
       container: container,
       child: MaterialApp.router(
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.dark(),
+        theme: buildTheme(graphiteDark),
         routerConfig: router,
       ),
     ),

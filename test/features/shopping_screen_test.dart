@@ -17,6 +17,7 @@ import 'package:pigmento/features/pencils/pencils_screen.dart';
 import 'package:pigmento/features/shopping/shopping_controller.dart';
 import 'package:pigmento/features/shopping/shopping_screen.dart';
 import 'package:pigmento/ui/theme.dart';
+import 'package:pigmento/ui/themes/graphite_dark.dart';
 
 import '../helpers/collection_harness.dart';
 import '../helpers/extract_harness.dart';
@@ -63,7 +64,10 @@ Future<(GoRouter, ProviderContainer)> _pumpApp(
         ...(fakes ?? ExtractFakes()).overrides(db),
         swatchDirectoryProvider.overrideWithValue(() async => dir),
       ],
-      child: MaterialApp.router(theme: AppTheme.dark(), routerConfig: router),
+      child: MaterialApp.router(
+        theme: buildTheme(graphiteDark),
+        routerConfig: router,
+      ),
     ),
   );
   await tester.pumpAndSettle();

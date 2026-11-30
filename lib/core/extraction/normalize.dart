@@ -73,11 +73,36 @@ NormalizedImage normalizeImage(
     throw const FormatException('Not a supported image');
   }
   final upright = img.bakeOrientation(decoded);
-  final sw = upright.width;
-  final sh = upright.height;
   final rgba = upright
       .convert(format: img.Format.uint8, numChannels: 4)
       .getBytes(order: img.ChannelOrder.rgba);
+  return normalizeRgba(upright.width, upright.height, rgba, longSide: longSide);
+}
+
+/// Area-downscales already upright, straight-alpha RGBA pixels ([width] ×
+/// [height], row-major, 4 bytes per pixel) so the long side is at most
+/// [longSide]; see [normalizeImage] for how blocks are averaged.
+///
+/// Throws [ArgumentError] when the size is empty or does not match
+/// [rgba]'s length, or when [longSide] is less than 1.
+NormalizedImage normalizeRgba(
+  int width,
+  int height,
+  Uint8List rgba, {
+  int longSide = normalizeLongSide,
+}) {
+  if (longSide < 1) throw ArgumentError.value(longSide, 'longSide');
+  if (width < 1) throw ArgumentError.value(width, 'width');
+  if (height < 1) throw ArgumentError.value(height, 'height');
+  if (rgba.length != width * height * 4) {
+    throw ArgumentError.value(
+      rgba.length,
+      'rgba.length',
+      'must be width × height × 4 (${width * height * 4})',
+    );
+  }
+  final sw = width;
+  final sh = height;
 
   final srcLong = sw > sh ? sw : sh;
   final int dw;

@@ -166,4 +166,45 @@ void main() {
     expect(n.opaque.sublist(10, 20), everyElement(1));
     expect(sampleAt(n, 0.1, 0.5), isNull);
   });
+
+  group('normalizeRgba', () {
+    test('matches normalizeImage on the same pixels', () {
+      final bytes = File(fixturePath('town')).readAsBytesSync();
+      final decoded = img.decodeJpg(bytes)!;
+      final rgba = decoded
+          .convert(format: img.Format.uint8, numChannels: 4)
+          .getBytes(order: img.ChannelOrder.rgba);
+      final a = normalizeRgba(decoded.width, decoded.height, rgba);
+      final b = normalizeImage(bytes);
+      expect(a.width, b.width);
+      expect(a.height, b.height);
+      expect(a.lab, b.lab);
+      expect(a.linear, b.linear);
+      expect(a.opaque, b.opaque);
+    });
+
+    test('downscales to the long side and keeps small images as they are', () {
+      final rgba = Uint8List(600 * 300 * 4)..fillRange(0, 600 * 300 * 4, 255);
+      final big = normalizeRgba(600, 300, rgba);
+      expect((big.width, big.height), (256, 128));
+      final small = normalizeRgba(4, 2, Uint8List(4 * 2 * 4));
+      expect((small.width, small.height), (4, 2));
+    });
+
+    test('transparent pixels are not opaque', () {
+      final rgba = Uint8List.fromList([
+        255, 0, 0, 255, //
+        0, 0, 255, 0,
+      ]);
+      final n = normalizeRgba(2, 1, rgba);
+      expect(n.opaque, [1, 0]);
+      final red = OkLab.fromSrgb(Srgb(1, 0, 0));
+      expect(n.lab[0], closeTo(red.l, 1e-9));
+    });
+
+    test('a size that does not match the bytes throws', () {
+      expect(() => normalizeRgba(2, 2, Uint8List(12)), throwsArgumentError);
+      expect(() => normalizeRgba(0, 1, Uint8List(0)), throwsArgumentError);
+    });
+  });
 }

@@ -2,7 +2,8 @@
 title: 'Extract screen'
 type: 'feature'
 created: '2026-11-30'
-status: 'ready-for-dev'
+status: 'done'
+baseline_commit: '41a5838d4b5721d7a2e66540c517374e9d5234fe'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
@@ -96,16 +97,16 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `pubspec.yaml`, `AndroidManifest.xml` -- dependencies and the uCrop activity
-- [ ] `lib/core/extraction/normalize.dart` -- `normalizeRgba(w, h, rgba)`, with tests
-- [ ] `lib/features/extract/photo_source.dart` -- `PhotoSource` (pick from camera or gallery, crop), the platform implementation and a provider
-- [ ] `lib/features/extract/photo_loader.dart` -- orientation read, native reduced decode, rotation, RGBA → `NormalizedImage`, and encoding the stored copy on an isolate
-- [ ] `lib/features/extract/extract_store.dart` -- stores and restores the last photo and settings JSON in app support; an interface with a fake for tests
-- [ ] `lib/features/extract/extract_controller.dart` -- Riverpod state: image, request, result, sort, swaps, value check, white-balance mode; matching and duplicate merging; extraction on an isolate with a busy flag
-- [ ] `lib/features/extract/extract_screen.dart`, `extract_controls.dart`, `swatch_strip.dart`, `photo_view.dart` -- the UI from the matrix rows, with the shimmer
-- [ ] `lib/features/wheel/wheel_controller.dart` -- `selectPencil(code)`
-- [ ] `test/features/extract_screen_test.dart` -- every matrix row, using a fake `PhotoSource`/store that serves fixture JPEGs (including one re-encoded with orientation 6)
-- [ ] `test/features/extract_controller_test.dart` -- matching, duplicates, sort, lock, tap-to-pick, restore
+- [x] `pubspec.yaml`, `AndroidManifest.xml` -- dependencies and the uCrop activity
+- [x] `lib/core/extraction/normalize.dart` -- `normalizeRgba(w, h, rgba)`, with tests
+- [x] `lib/features/extract/photo_source.dart` -- `PhotoSource` (pick from camera or gallery, crop), the platform implementation and a provider
+- [x] `lib/features/extract/photo_loader.dart` -- orientation read, native reduced decode, rotation, RGBA → `NormalizedImage`, and encoding the stored copy on an isolate
+- [x] `lib/features/extract/extract_store.dart` -- stores and restores the last photo and settings JSON in app support; an interface with a fake for tests
+- [x] `lib/features/extract/extract_controller.dart` -- Riverpod state: image, request, result, sort, swaps, value check, white-balance mode; matching and duplicate merging; extraction on an isolate with a busy flag
+- [x] `lib/features/extract/extract_screen.dart`, `extract_controls.dart`, `swatch_strip.dart`, `photo_view.dart` -- the UI from the matrix rows, with the shimmer
+- [x] `lib/features/wheel/wheel_controller.dart` -- `selectPencil(code)`
+- [x] `test/features/extract_screen_test.dart` -- every matrix row, using a fake `PhotoSource`/store that serves fixture JPEGs (including one re-encoded with orientation 6)
+- [x] `test/features/extract_controller_test.dart` -- matching, duplicates, sort, lock, tap-to-pick, restore
 
 **Acceptance Criteria:**
 - Given a fixture photo, when it is picked, then the strip shows 6 owned pencils with grades. Changing the count to 8 doesn't decode again: the loader's decode count stays at 1.
@@ -113,9 +114,48 @@ context:
 
 ## Implementation Notes
 
+- **Orientation:** the Flutter engine's codec (Skia) already applies the EXIF orientation when decoding through `ImageDescriptor.encoded`; it reports post-orientation width/height and returns upright pixels. Rotating again per the tag would double-rotate. `PhotoLoader` therefore probes once (a 2 × 1 JPEG tagged orientation 6) and only bakes the tag in with `orientRgba` when the engine did not. On this host the engine always orients, so the Dart rotation is a tested fallback (`orientRgba` is checked against `image`'s `bakeOrientation` for all 8 values).
+- **Stored copy:** `last_photo.jpg` (JPEG q90, encoded on the isolate from the decoded pixels, no APP1) and `last_settings.json` in `<app support>/extract/`, written via temp file + rename.
+- **Robustness (review fixes):**
+  - Any failure from pick, crop, read or decode becomes "Couldn't read that photo".
+  - A failed extraction clears the shimmer and shows "Couldn't extract the colours".
+  - Camera and Gallery are disabled while busy, and a pick that a newer one has replaced is dropped.
+  - Store writes run one at a time. The settings carry `photoId` (an FNV-1a hash of the stored photo); on restore, settings with a mismatched id lose their locked colours and white balance.
+  - Restore first tries `PhotoSource.retrieveLost()` (`ImagePicker.retrieveLostData` on Android).
+- **Per-photo vs kept settings:** a new photo clears locked colours, white balance and swaps; count, mode, mood, sort and value check carry over.
+- **Locking** does not re-extract by itself; the locked colours are fixed centroids on the next extraction (count, mode, mood, tap-to-pick, white balance). Lowering the count below the number of locked colours is refused with the same "Unlock or remove a colour first" snackbar.
+- **Harmony:** `WheelRotationNotifier.selectPencil(code)` returns false if the wheel layout is not loaded yet; in the app the Wheel branch is always built first, so its layout is live.
+- **Tests:** widget tests drive decoding and isolate work with `tester.runAsync` (`act` in `test/helpers/extract_harness.dart`); the 12 MP-class case uses `test/fixtures/photo_src/cliff_side_sea.jpg` (4000 × 1848) with an orientation-6 APP1 spliced in.
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+| # | Layer | Finding | Verdict | Evidence | Route |
+|---|-------|---------|---------|----------|-------|
+| 1 | blind, edge | A failed extraction leaves `busy` true (permanent shimmer) and raises an unhandled error | medium | `_extract` has no catch; `_updateSettings` doesn't await it | patch |
+| 2 | blind, edge | Picker, crop, read, orientation-probe and post-decode errors escape raw; native objects leak | medium | only `PhotoDecodeException` is caught; the probe runs outside the mapped try | patch |
+| 3 | blind, edge | Overlapping picks race; buttons stay enabled while busy | medium | no generation check after `loader.load` | patch |
+| 4 | blind, edge, verif-gap | Settings writes share one `.tmp`; the pick chain saves stale settings; the photo and its settings aren't paired | medium | `_write` uses `name.tmp`; the `.then(saveSettings(captured))` chain | patch |
+| 5 | blind | The count slider re-extracts and writes on every drag step | medium | `onChanged` → `setCount` | patch |
+| 6 | blind | `retrieveLostData()` is never called, so camera shots are lost when Android kills the activity | medium | image_picker's documented Android requirement | patch |
+| 7 | blind | "Neutral spot" is armed inside a modal sheet that covers the photo on compact widths | medium | the sheet stays open; only the semantics label changes | patch |
+| 8 | blind, edge | Harmony ignores `selectPencil` returning false | low | direct: a snackbar | patch |
+| 9 | blind | `setSort`/`setValueCheck` write even when unchanged | low | direct early return | patch |
+| 10 | verif-gap | The screen's own `restore()` call is never exercised | medium | the harness pre-restores and `restore()` is memoised | patch |
+| 11 | verif-gap | A second pick's reset of per-photo settings is untested | medium | every test picks once | patch |
+| 12 | verif-gap, blind | `FileExtractStore` is untested | medium | every test uses `MemoryExtractStore` | patch |
+| 13 | blind | Weak value-check and sort assertions | low | `expect(p, isNotNull)`; nothing asserted for Hue or Pen number | patch |
+| 14 | blind | Tap-to-pick and white balance are unusable with a screen reader | low | tapping at a position is inherently visual; swatch actions stay accessible | reject |
+| 15 | blind | `ExtractSettings.fromJson` ignores `version` and accepts NaN | low | single schema version; values come from our own writes | reject |
+| 16 | blind | The `orientRgba` fallback path is untested through `load` | low | the engine rotates on both hosts; `orientRgba` is unit-tested | reject |
+| 17 | blind | The uCrop theme is not a project style | maybe-false | settled by the on-device check | reject |
+| 18 | blind | The view re-matches on every unrelated state change | low | about 12 colours × 80 pencils; cheap | reject |
+| 19 | blind | A restore re-derives colours from the re-encoded copy | low | small drift for unlocked colours only; locked colours are exact | reject |
+| 20 | edge | Tap-picking an already locked colour adds it twice | low | needs an exact repeat spot; the fix adds a guard | reject |
+| 21 | edge | Stale indices from a swatch sheet left open across a re-extraction or palette change | low | the controls can't be reached while the modal sheet is open | reject |
+| 22 | edge | White balance armed with no photo stays armed | low | the switch only shows with a photo loaded | reject |
+| 23 | edge | Restore can overwrite settings changed before it finishes | low | restore runs at tab open, before any interaction | reject |
 
 ## Design Notes
 

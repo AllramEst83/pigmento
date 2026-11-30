@@ -157,6 +157,29 @@ class WheelRotationNotifier extends Notifier<double> {
     state = degrees;
     ref.read(wheelNeutralSelectionProvider.notifier).clear();
   }
+
+  /// Selects pencil [code]: rotates its outer slot under the pointer, or
+  /// selects it as a neutral. Returns false when the layout is not ready or
+  /// the pencil is not on the wheel.
+  bool selectPencil(String code) {
+    // Reading state first brings the memo up to date with the layout.
+    state;
+    final layout = ref.read(wheelLayoutProvider).value;
+    if (layout == null) return false;
+    final index = layout.indexOfCode(code);
+    if (index != null) {
+      set(layout.rotationFor(index));
+      ref.read(wheelNeutralSelectionProvider.notifier).clear();
+      return true;
+    }
+    for (final slot in layout.neutrals) {
+      if (slot.item.code == code) {
+        ref.read(wheelNeutralSelectionProvider.notifier).select(slot);
+        return true;
+      }
+    }
+    return false;
+  }
 }
 
 class _RotationMemo {

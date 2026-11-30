@@ -314,4 +314,29 @@ void main() {
     );
     expect(c.read(wheelModelProvider).value, WheelModel.oklch);
   });
+
+  testWidgets('selectPencil rotates to an outer pencil or selects a neutral', (
+    tester,
+  ) async {
+    final c = await pumpWheel(tester, memoryDatabase());
+    final layout = _layout(c);
+    final notifier = c.read(wheelRotationProvider.notifier);
+
+    final outer = layout.outer[11].item.code;
+    expect(notifier.selectPencil(outer), isTrue);
+    await tester.pump();
+    expect(_selectedCode(c), outer);
+    expect(c.read(wheelRotationProvider), layout.rotationFor(11));
+
+    final neutral = layout.neutrals.first.item.code;
+    expect(notifier.selectPencil(neutral), isTrue);
+    await tester.pump();
+    expect(_selectedCode(c), neutral);
+
+    // Back to an outer pencil clears the neutral selection.
+    expect(notifier.selectPencil(outer), isTrue);
+    await tester.pump();
+    expect(_selectedCode(c), outer);
+    expect(notifier.selectPencil('no-such-code'), isFalse);
+  });
 }

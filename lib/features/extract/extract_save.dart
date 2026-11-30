@@ -8,7 +8,7 @@ import 'extract_controller.dart';
 import 'thumbnail.dart';
 
 /// Saves the swatch strip as a photo swatch with its own thumbnail.
-/// Disabled while the strip is empty.
+/// Disabled while the strip is empty or the value study shows.
 class ExtractSaveButton extends ConsumerWidget {
   const ExtractSaveButton({super.key});
 
@@ -16,9 +16,15 @@ class ExtractSaveButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final entries = entriesFromExtract(ref.watch(extractViewProvider));
     final busy = ref.watch(extractControllerProvider.select((s) => s.busy));
+    // A value study is never saved; Save returns with the swatch strip.
+    final study = ref.watch(
+      extractControllerProvider.select((s) => s.settings.valueStudy),
+    );
     return FilledButton.icon(
       key: const ValueKey('extract-save'),
-      onPressed: entries.isEmpty || busy ? null : () => save(context, ref),
+      onPressed: entries.isEmpty || busy || study
+          ? null
+          : () => save(context, ref),
       icon: const Icon(Icons.bookmark_add_outlined),
       label: const Text('Save'),
     );

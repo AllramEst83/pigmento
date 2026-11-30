@@ -7,6 +7,7 @@ import 'extract_controls.dart';
 import 'extract_save.dart';
 import 'photo_view.dart';
 import 'swatch_strip.dart';
+import 'value_study_view.dart';
 
 /// Width of the controls panel on medium and expanded widths.
 const double controlsPanelWidth = 320;
@@ -71,7 +72,7 @@ class _ExtractScreenState extends ConsumerState<ExtractScreen> {
         return Column(
           children: [
             Expanded(child: photo),
-            const SizedBox(height: stripHeight, child: SwatchStrip()),
+            const SizedBox(height: stripHeight, child: _Strip()),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Row(
@@ -97,7 +98,7 @@ class _ExtractScreenState extends ConsumerState<ExtractScreen> {
               child: Column(
                 children: [
                   Expanded(child: photo),
-                  const SizedBox(height: stripHeight, child: SwatchStrip()),
+                  const SizedBox(height: stripHeight, child: _Strip()),
                   const Padding(
                     padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
                     child: Align(
@@ -127,13 +128,30 @@ class _ExtractScreenState extends ConsumerState<ExtractScreen> {
                     padding: EdgeInsets.only(top: 8),
                     child: ExtractSaveButton(),
                   ),
-                  Expanded(child: SwatchStrip(axis: Axis.vertical)),
+                  Expanded(child: _Strip(axis: Axis.vertical)),
                 ],
               ),
             ),
           ],
         );
     }
+  }
+}
+
+/// The swatch strip, or the value study's bands while the study is on.
+class _Strip extends ConsumerWidget {
+  const _Strip({this.axis = Axis.horizontal});
+
+  final Axis axis;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final study = ref.watch(
+      extractControllerProvider.select(
+        (s) => s.settings.valueStudy && s.photo != null,
+      ),
+    );
+    return study ? ValueBandStrip(axis: axis) : SwatchStrip(axis: axis);
   }
 }
 

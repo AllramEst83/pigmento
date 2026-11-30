@@ -469,6 +469,8 @@ void main() {
     final c = await pumpExtract(tester, memoryDatabase(), f, width: 700);
     await _pickGallery(tester, c, f, 'hote_view');
     final before = _state(c).result;
+    await tester.ensureVisible(find.text('Neutral spot'));
+    await tester.pump();
     await tester.tap(find.text('Neutral spot'));
     await tester.pump();
     expect(_state(c).pickingWhiteBalance, isTrue);
@@ -564,6 +566,7 @@ void main() {
       await tester.tap(find.text('Controls'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Neutral spot'));
+      await tester.pump();
       await tester.tap(find.text('Neutral spot'));
       await tester.pumpAndSettle();
     }

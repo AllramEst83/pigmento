@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/extraction/extraction_constants.dart';
 import '../../core/extraction/extractor.dart';
+import '../../core/value/value_study.dart';
 import 'extract_controller.dart';
 import 'photo_source.dart';
 
@@ -154,6 +155,32 @@ class ExtractControls extends ConsumerWidget {
           value: settings.valueCheck,
           onChanged: controller.setValueCheck,
         ),
+        if (state.photo != null) ...[
+          SwitchListTile(
+            key: const ValueKey('value-study-switch'),
+            title: const Text('Value study'),
+            subtitle: const Text('Photo in value bands, each with a pencil'),
+            value: settings.valueStudy,
+            onChanged: controller.setValueStudy,
+          ),
+          if (settings.valueStudy)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: SegmentedButton<int>(
+                key: const ValueKey('value-bands'),
+                segments: [
+                  for (var n = minValueBands; n <= maxValueBands; n++)
+                    ButtonSegment(
+                      value: n,
+                      label: Text('$n'),
+                      tooltip: '$n bands',
+                    ),
+                ],
+                selected: {settings.valueBands},
+                onSelectionChanged: (s) => controller.setValueBands(s.single),
+              ),
+            ),
+        ],
         SwitchListTile(
           title: const Text('Neutral spot'),
           subtitle: Text(

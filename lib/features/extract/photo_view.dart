@@ -5,6 +5,7 @@ import '../../core/color/cielab.dart';
 import '../../core/color/oklab.dart';
 import '../pencils/pencil_tile.dart' show colorFromHex;
 import 'extract_controller.dart';
+import 'value_study_view.dart';
 
 /// Screen colour of an OKLab colour (clamped to sRGB).
 Color colorOfOkLab(OkLab c) => colorFromHex(c.toHex());
@@ -44,7 +45,13 @@ class PhotoView extends ConsumerWidget {
     if (photo == null) {
       return const Shimmer(child: SizedBox.expand());
     }
-    final markers = ref.watch(extractViewProvider).markers;
+    // While the value study shows, the photo is posterised and the markers
+    // are hidden.
+    final bands = ref.watch(valueBandsProvider);
+    final study = bands != null && bands.isNotEmpty;
+    final markers = study
+        ? const <ExtractMarker>[]
+        : ref.watch(extractViewProvider).markers;
     final valueCheck = state.settings.valueCheck;
     final image = photo.display;
     final imageSize = Size(image.width.toDouble(), image.height.toDouble());
@@ -56,8 +63,10 @@ class PhotoView extends ConsumerWidget {
           imageSize,
           constraints.biggest,
         ).destination;
-        Widget picture = RawImage(image: image, fit: BoxFit.fill);
-        if (valueCheck) {
+        Widget picture = study
+            ? PosterizedPhoto(display: image, bands: bands)
+            : RawImage(image: image, fit: BoxFit.fill);
+        if (valueCheck && !study) {
           picture = ColorFiltered(colorFilter: greyscaleFilter, child: picture);
         }
         return Center(
@@ -67,17 +76,23 @@ class PhotoView extends ConsumerWidget {
             child: Semantics(
               label: state.pickingWhiteBalance
                   ? 'Photo. Tap a neutral grey or white spot'
+                  : study
+                  ? 'Photo in ${bands.length} value bands'
                   : 'Photo. Tap to add a colour',
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTapUp: (d) => onTapOutcome(
-                  ref
-                      .read(extractControllerProvider.notifier)
-                      .tapPhoto(
-                        d.localPosition.dx / fitted.width,
-                        d.localPosition.dy / fitted.height,
+                // The study hides the markers, so taps only pick the
+                // white-balance spot then.
+                onTapUp: study && !state.pickingWhiteBalance
+                    ? null
+                    : (d) => onTapOutcome(
+                        ref
+                            .read(extractControllerProvider.notifier)
+                            .tapPhoto(
+                              d.localPosition.dx / fitted.width,
+                              d.localPosition.dy / fitted.height,
+                            ),
                       ),
-                ),
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [

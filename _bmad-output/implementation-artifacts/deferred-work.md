@@ -32,3 +32,6 @@
 - source_spec: `_bmad-output/specs/spec-pencil-palette/stories/11-export-png-card-png-strip-csv-and-json.md`
   summary: Guard export of very long strips or cards (scale down or cap size). Unverified, medium if true.
   evidence: renderCardPng clamps each side to 32768 px (crops above ~129 strip entries), and toImage may fail above the GPU max texture size on low-end devices; settle by exporting a 40+ entry vertical strip on a low-end device.
+- source_spec: `_bmad-output/specs/spec-pencil-palette/stories/12-value-study.md`
+  summary: Test that value study band pencils update live when the owned palette changes.
+  evidence: valueStudyProvider watches activePaletteProvider, but every test fixes the palette before pumping, so switching watch to read would pass all tests.

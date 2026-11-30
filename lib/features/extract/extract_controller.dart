@@ -14,6 +14,7 @@ import '../../core/extraction/normalize.dart';
 import '../../core/matching/match_thresholds.dart' show lowChromaLimit;
 import '../../core/matching/matcher.dart';
 import '../../core/model/color_system.dart';
+import '../../core/value/value_study.dart';
 import '../pencils/collection_providers.dart';
 import 'extract_store.dart';
 import 'photo_loader.dart';
@@ -35,6 +36,8 @@ class ExtractSettings {
     this.whiteBalance,
     this.sort = ExtractSort.prominence,
     this.valueCheck = false,
+    this.valueStudy = false,
+    this.valueBands = defaultValueBands,
   });
 
   final int count;
@@ -50,6 +53,12 @@ class ExtractSettings {
   final ExtractSort sort;
   final bool valueCheck;
 
+  /// Whether the value study replaces the photo and strip.
+  final bool valueStudy;
+
+  /// Band count of the value study ([minValueBands]..[maxValueBands]).
+  final int valueBands;
+
   ExtractSettings copyWith({
     int? count,
     ExtractionMode? mode,
@@ -58,6 +67,8 @@ class ExtractSettings {
     (double, double)? Function()? whiteBalance,
     ExtractSort? sort,
     bool? valueCheck,
+    bool? valueStudy,
+    int? valueBands,
   }) => ExtractSettings(
     count: count ?? this.count,
     mode: mode ?? this.mode,
@@ -66,6 +77,8 @@ class ExtractSettings {
     whiteBalance: whiteBalance != null ? whiteBalance() : this.whiteBalance,
     sort: sort ?? this.sort,
     valueCheck: valueCheck ?? this.valueCheck,
+    valueStudy: valueStudy ?? this.valueStudy,
+    valueBands: valueBands ?? this.valueBands,
   );
 
   ExtractionRequest toRequest() => ExtractionRequest(
@@ -91,6 +104,8 @@ class ExtractSettings {
         : [whiteBalance!.$1, whiteBalance!.$2],
     'sort': sort.name,
     'valueCheck': valueCheck,
+    'valueStudy': valueStudy,
+    'valueBands': valueBands,
   };
 
   /// Throws [FormatException] when [json] is not valid settings.
@@ -109,6 +124,11 @@ class ExtractSettings {
       final whiteBalance = wb == null
           ? null
           : ((wb[0] as num).toDouble(), (wb[1] as num).toDouble());
+      // Optional: settings stored before the value study lack these.
+      final valueBands = json['valueBands'] as int? ?? defaultValueBands;
+      if (valueBands < minValueBands || valueBands > maxValueBands) {
+        throw const FormatException('Value bands out of range');
+      }
       if (count < minColorCount ||
           count > maxColorCount ||
           locked.length > count ||
@@ -127,6 +147,8 @@ class ExtractSettings {
         whiteBalance: whiteBalance,
         sort: ExtractSort.values.byName(json['sort'] as String),
         valueCheck: json['valueCheck'] as bool,
+        valueStudy: json['valueStudy'] as bool? ?? false,
+        valueBands: valueBands,
       );
     } on FormatException {
       rethrow;
@@ -468,6 +490,19 @@ class ExtractController extends Notifier<ExtractState> {
     _updateSettings(state.settings.copyWith(valueCheck: on), extract: false);
   }
 
+  void setValueStudy(bool on) {
+    if (on == state.settings.valueStudy) return;
+    _updateSettings(state.settings.copyWith(valueStudy: on), extract: false);
+  }
+
+  /// Sets the value study's band count, clamped to
+  /// [minValueBands]..[maxValueBands].
+  void setValueBands(int count) {
+    final c = count.clamp(minValueBands, maxValueBands);
+    if (c == state.settings.valueBands) return;
+    _updateSettings(state.settings.copyWith(valueBands: c), extract: false);
+  }
+
   /// Arms (or disarms) picking the white-balance spot with the next tap.
   void setPickingWhiteBalance(bool on) =>
       state = state.copyWith(pickingWhiteBalance: on);
@@ -718,3 +753,28 @@ ExtractView buildExtractView({
   }
   return ExtractView(swatches: swatches, markers: markers);
 }
+
+/// The value bands of the current photo, while the value study is on (null
+/// when it is off or there is no photo). Recomputed only when the photo or
+/// band count changes.
+final valueBandsProvider = Provider<List<ValueBand>?>((ref) {
+  final photo = ref.watch(extractControllerProvider.select((s) => s.photo));
+  final on = ref.watch(
+    extractControllerProvider.select((s) => s.settings.valueStudy),
+  );
+  final count = ref.watch(
+    extractControllerProvider.select((s) => s.settings.valueBands),
+  );
+  if (!on || photo == null) return null;
+  return computeImageValueBands(photo.image, count);
+});
+
+/// The value study: each band with its owned pencil from the active
+/// palette. Null while the study is off or there is no photo. Updates live
+/// when the palette changes.
+final valueStudyProvider = Provider<List<ValueStudyBand>?>((ref) {
+  final bands = ref.watch(valueBandsProvider);
+  if (bands == null) return null;
+  final palette = ref.watch(activePaletteProvider).value ?? const <ColorItem>[];
+  return mapBandPencils(bands, palette);
+});

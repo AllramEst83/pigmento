@@ -34,6 +34,11 @@ class AppSettings extends Table {
   TextColumn get pdfPageSize =>
       textEnum<PdfPageSize>().withDefault(Constant(defaultPdfPageSize.name))();
 
+  /// Whether the walkthrough has opened by itself after onboarding. Added in
+  /// v7; rows from earlier versions (already onboarded) are set to true.
+  BoolColumn get walkthroughShown =>
+      boolean().withDefault(const Constant(false))();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 
@@ -133,7 +138,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'pigmento'));
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -153,6 +158,12 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 6) {
         await m.addColumn(appSettings, appSettings.pdfPageSize);
+      }
+      if (from < 7) {
+        await m.addColumn(appSettings, appSettings.walkthroughShown);
+        // Installs from before the walkthrough have onboarded already: it
+        // only opens by itself after a fresh onboarding.
+        await customStatement('UPDATE app_settings SET walkthrough_shown = 1');
       }
     },
   );

@@ -37,9 +37,9 @@ const _v1Schema = [
 ];
 
 void main() {
-  test('schema version is 6', () async {
+  test('schema version is 7', () async {
     final db = memoryDatabase();
-    expect(db.schemaVersion, 6);
+    expect(db.schemaVersion, 7);
     await db.close();
   });
 
@@ -193,6 +193,28 @@ void main() {
     await db.close();
   });
 
+  test('the walkthrough is not shown yet with no settings row', () async {
+    final db = memoryDatabase();
+    expect(await SettingsRepository(db).walkthroughShown(), isFalse);
+    await db.close();
+  });
+
+  test('a fresh onboarding row starts with the walkthrough not shown, and '
+      'the flag persists without touching other settings', () async {
+    final db = memoryDatabase();
+    final settings = SettingsRepository(db);
+    await CollectionRepository(
+      db,
+      testSystems(),
+    ).setBase(supracolorId, 'box-80');
+    await settings.setHapticsEnabled(false);
+    expect(await settings.walkthroughShown(), isFalse);
+    await settings.setWalkthroughShown(true);
+    expect(await settings.walkthroughShown(), isTrue);
+    expect(await settings.hapticsEnabled(), isFalse);
+    await db.close();
+  });
+
   group('on disk', () {
     late Directory dir;
     late File file;
@@ -252,7 +274,7 @@ void main() {
       await db.close();
     });
 
-    test('v2 database migrates to v6 with haptics on; settings kept', () async {
+    test('v2 database migrates to v7 with haptics on; settings kept', () async {
       final v2 = NativeDatabase(
         file,
         setup: (raw) {
@@ -278,15 +300,17 @@ void main() {
       expect(await settings.hapticsEnabled(), isTrue);
       expect(await settings.wheelModel(), WheelModel.oklch);
       expect(await settings.pdfPageSize(), PdfPageSize.a4);
+      // Onboarded before the walkthrough existed: it must not pop up.
+      expect(await settings.walkthroughShown(), isTrue);
       final collections = CollectionRepository(db, testSystems());
       expect(await collections.activeSystemId(), supracolorId);
       expect((await collections.collection(supracolorId))!.baseSetId, 'box-40');
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.data.values.single, 6);
+      expect(version.data.values.single, 7);
       await db.close();
     });
 
-    test('v1 database migrates to v6 with RYB; collection untouched', () async {
+    test('v1 database migrates to v7 with RYB; collection untouched', () async {
       final v1 = NativeDatabase(
         file,
         setup: (raw) {
@@ -322,7 +346,7 @@ void main() {
       expect(collection.removed, ['001']);
       expect(collection.added, isEmpty);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.data.values.single, 6);
+      expect(version.data.values.single, 7);
       expect(await SettingsRepository(db).hapticsEnabled(), isTrue);
       await db.close();
     });

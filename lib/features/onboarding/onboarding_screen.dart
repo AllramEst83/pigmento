@@ -1,8 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../app/routes.dart';
 
 import '../../core/model/color_system.dart';
 import '../../data/collection/collection_repository.dart';
+import '../../data/settings/settings_repository.dart';
 import '../pencils/collection_providers.dart';
 
 /// First-launch setup: pick the colour system, then the box. Cannot be
@@ -50,6 +54,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     setState(() => _saving = true);
     try {
       await ref.read(collectionRepositoryProvider).setBase(systemId, setId);
+      // The walkthrough opens by itself once, after the first setup; later
+      // the router takes the user straight to the Wheel.
+      final settings = ref.read(settingsRepositoryProvider);
+      if (!await settings.walkthroughShown()) {
+        await settings.setWalkthroughShown(true);
+        if (mounted) context.go(AppRoutes.walkthroughAfterSetup);
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)

@@ -385,7 +385,7 @@ void main() {
       await disk.close();
     });
 
-    test('v3 database migrates to v6; settings and collection kept', () async {
+    test('v3 database migrates to v7; settings and collection kept', () async {
       final v3 = NativeDatabase(
         file,
         setup: (raw) {
@@ -423,7 +423,7 @@ void main() {
       final version = await disk
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.data.values.single, 6);
+      expect(version.data.values.single, 7);
 
       // The new tables work.
       final swatches = SwatchRepository(disk, directory: () async => dir);
@@ -437,7 +437,7 @@ void main() {
       await disk.close();
     });
 
-    test('v4 database migrates to v6; swatches and settings kept', () async {
+    test('v4 database migrates to v7; swatches and settings kept', () async {
       final created = DateTime(2026, 11, 30, 14, 5);
       final seconds = created.millisecondsSinceEpoch ~/ 1000;
       final v4 = NativeDatabase(
@@ -493,7 +493,7 @@ void main() {
       final version = await disk
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.data.values.single, 6);
+      expect(version.data.values.single, 7);
       await settings.setExportLabels({ExportLabel.hex});
       expect(await settings.exportLabels(), {ExportLabel.hex});
       await disk.close();

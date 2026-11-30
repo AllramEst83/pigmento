@@ -41,6 +41,15 @@ const List<AppDestination> appDestinations = [
   ),
 ];
 
+/// The walkthrough section for the shell branch at [index] (the order of
+/// [appDestinations]).
+String walkthroughSectionOfBranch(int index) => switch (index) {
+  0 => 'wheel',
+  1 => 'extract',
+  2 => 'swatches',
+  _ => 'pencils',
+};
+
 /// Shell scaffold that picks its navigation from the available width:
 /// a bottom bar (compact), a rail (medium) or an extended rail (expanded).
 class AdaptiveScaffold extends StatelessWidget {
@@ -71,6 +80,13 @@ class AdaptiveScaffold extends StatelessWidget {
             tooltip: 'Shopping list',
             onPressed: () => context.go(AppRoutes.shopping),
           ),
+        IconButton(
+          icon: const Icon(Icons.help_outline),
+          tooltip: 'Help',
+          onPressed: () => context.push(
+            AppRoutes.walkthroughAt(walkthroughSectionOfBranch(selectedIndex)),
+          ),
+        ),
         IconButton(
           icon: const Icon(Icons.settings_outlined),
           tooltip: 'Settings',

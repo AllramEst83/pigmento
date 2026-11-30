@@ -1,10 +1,15 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/color/cielab.dart';
 import '../../core/color/oklab.dart';
 import '../pencils/pencil_tile.dart' show colorFromHex;
+import '../../core/extraction/normalize.dart';
 import 'extract_controller.dart';
+import 'photo_loupe.dart';
 import 'value_study_view.dart';
 
 /// Screen colour of an OKLab colour (clamped to sRGB).
@@ -32,14 +37,52 @@ const double markerSize = 28;
 
 /// The photo with a numbered marker where each colour sits. Tapping adds
 /// that spot as a colour, or picks the white-balance spot when armed.
-class PhotoView extends ConsumerWidget {
+/// Pressing and holding shows a magnifier with a crosshair that follows the
+/// finger; releasing over the photo picks the spot under the crosshair
+/// (releasing off the photo cancels).
+class PhotoView extends ConsumerStatefulWidget {
   const PhotoView({super.key, required this.onTapOutcome});
 
   /// Called with what a tap on the photo did (for snackbars).
   final void Function(TapOutcome outcome) onTapOutcome;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PhotoView> createState() => _PhotoViewState();
+}
+
+class _PhotoViewState extends ConsumerState<PhotoView> {
+  final _loupe = OverlayPortalController();
+
+  /// The finger while holding, in the photo's local coordinates.
+  Offset? _hold;
+
+  /// Full-resolution pixels of [_pixelsOf], read on the first hold.
+  RgbaPixels? _pixels;
+  ui.Image? _pixelsOf;
+
+  void _loadPixels(ui.Image image) {
+    if (identical(image, _pixelsOf)) return;
+    _pixelsOf = image;
+    _pixels = null;
+    readPixels(image).then((pixels) {
+      if (mounted && identical(_pixelsOf, image)) _pixels = pixels;
+    }, onError: (Object _) {});
+  }
+
+  void _holdAt(Offset local, ui.Image image) {
+    _loadPixels(image);
+    setState(() => _hold = local);
+    if (!_loupe.isShowing) _loupe.show();
+  }
+
+  void _endHold() {
+    if (_loupe.isShowing) _loupe.hide();
+    if (_hold != null) setState(() => _hold = null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final onTapOutcome = widget.onTapOutcome;
     final state = ref.watch(extractControllerProvider);
     final photo = state.photo;
     if (photo == null) {
@@ -69,88 +112,178 @@ class PhotoView extends ConsumerWidget {
         if (valueCheck && !study) {
           picture = ColorFiltered(colorFilter: greyscaleFilter, child: picture);
         }
-        return Center(
-          child: SizedBox.fromSize(
-            key: const ValueKey('extract-photo'),
-            size: fitted,
-            child: Semantics(
-              label: state.pickingWhiteBalance
-                  ? 'Photo. Tap a neutral grey or white spot'
-                  : study
-                  ? 'Photo in ${bands.length} value bands'
-                  : 'Photo. Tap to add a colour',
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                // The study hides the markers, so taps only pick the
-                // white-balance spot then.
-                onTapUp: study && !state.pickingWhiteBalance
-                    ? null
-                    : (d) => onTapOutcome(
-                        ref
-                            .read(extractControllerProvider.notifier)
-                            .tapPhoto(
-                              d.localPosition.dx / fitted.width,
-                              d.localPosition.dy / fitted.height,
-                            ),
-                      ),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Positioned.fill(child: picture),
-                    for (final m in markers)
-                      Positioned(
-                        left: m.x * fitted.width - markerSize / 2,
-                        top: m.y * fitted.height - markerSize / 2,
-                        child: _Marker(marker: m, valueCheck: valueCheck),
-                      ),
-                    if (state.pickingWhiteBalance)
-                      Positioned(
-                        left: 8,
-                        right: 8,
-                        top: 8,
-                        child: Material(
-                          key: const ValueKey('neutral-spot-banner'),
-                          color: Theme.of(context).colorScheme.inverseSurface
-                              .withValues(alpha: 0.9),
-                          borderRadius: BorderRadius.circular(12),
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 12),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    neutralSpotPrompt,
-                                    style: TextStyle(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onInverseSurface,
+        // The study hides the markers, so the photo only picks the
+        // white-balance spot then.
+        final picks = !study || state.pickingWhiteBalance;
+        return OverlayPortal(
+          overlayLocation: OverlayChildLocation.rootOverlay,
+          controller: _loupe,
+          overlayChildBuilder: (overlayContext) => _buildLoupe(
+            overlayContext,
+            image: image,
+            fitted: fitted,
+            valueCheck: valueCheck && !study,
+            pickingWhiteBalance: state.pickingWhiteBalance,
+          ),
+          child: Center(
+            child: SizedBox.fromSize(
+              key: const ValueKey('extract-photo'),
+              size: fitted,
+              child: Semantics(
+                label: state.pickingWhiteBalance
+                    ? 'Photo. Tap a neutral grey or white spot'
+                    : study
+                    ? 'Photo in ${bands.length} value bands'
+                    : 'Photo. Tap to add a colour',
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onLongPressStart: picks
+                      ? (d) => _holdAt(d.localPosition, image)
+                      : null,
+                  onLongPressMoveUpdate: picks
+                      ? (d) => _holdAt(d.localPosition, image)
+                      : null,
+                  onLongPressCancel: _endHold,
+                  onLongPressEnd: picks
+                      ? (d) {
+                          final at = d.localPosition;
+                          _endHold();
+                          // Released off the photo: cancelled.
+                          if (!(Offset.zero & fitted).contains(at)) return;
+                          onTapOutcome(
+                            ref
+                                .read(extractControllerProvider.notifier)
+                                .tapPhoto(
+                                  at.dx / fitted.width,
+                                  at.dy / fitted.height,
+                                  fine: _pixels,
+                                ),
+                          );
+                        }
+                      : null,
+                  onTapUp: !picks
+                      ? null
+                      : (d) => onTapOutcome(
+                          ref
+                              .read(extractControllerProvider.notifier)
+                              .tapPhoto(
+                                d.localPosition.dx / fitted.width,
+                                d.localPosition.dy / fitted.height,
+                              ),
+                        ),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned.fill(child: picture),
+                      for (final m in markers)
+                        Positioned(
+                          left: m.x * fitted.width - markerSize / 2,
+                          top: m.y * fitted.height - markerSize / 2,
+                          child: _Marker(marker: m, valueCheck: valueCheck),
+                        ),
+                      if (state.pickingWhiteBalance)
+                        Positioned(
+                          left: 8,
+                          right: 8,
+                          top: 8,
+                          child: Material(
+                            key: const ValueKey('neutral-spot-banner'),
+                            color: Theme.of(context).colorScheme.inverseSurface
+                                .withValues(alpha: 0.9),
+                            borderRadius: BorderRadius.circular(12),
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 12),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      neutralSpotPrompt,
+                                      style: TextStyle(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onInverseSurface,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                TextButton(
-                                  onPressed: () => ref
-                                      .read(extractControllerProvider.notifier)
-                                      .setPickingWhiteBalance(false),
-                                  child: const Text('Cancel'),
-                                ),
-                              ],
+                                  TextButton(
+                                    onPressed: () => ref
+                                        .read(
+                                          extractControllerProvider.notifier,
+                                        )
+                                        .setPickingWhiteBalance(false),
+                                    child: const Text('Cancel'),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    if (state.busy)
-                      const Positioned.fill(
-                        child: IgnorePointer(
-                          child: Shimmer(child: SizedBox.expand()),
+                      if (state.busy)
+                        const Positioned.fill(
+                          child: IgnorePointer(
+                            child: Shimmer(child: SizedBox.expand()),
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
         );
       },
+    );
+  }
+
+  /// The magnifier, placed in the root overlay clear of the finger.
+  Widget _buildLoupe(
+    BuildContext overlayContext, {
+    required ui.Image image,
+    required Size fitted,
+    required bool valueCheck,
+    required bool pickingWhiteBalance,
+  }) {
+    final hold = _hold;
+    final box = context.findRenderObject();
+    if (hold == null || box is! RenderBox || !box.attached) {
+      return const SizedBox.shrink();
+    }
+    // The photo sits centred in this widget's box.
+    final origin = Offset(
+      (box.size.width - fitted.width) / 2,
+      (box.size.height - fitted.height) / 2,
+    );
+    final finger = box.localToGlobal(origin + hold);
+    final media = MediaQuery.of(overlayContext);
+    final bounds = media.padding.deflateRect(Offset.zero & media.size);
+    final center = loupeCenterFor(finger, bounds);
+
+    final x = (hold.dx / fitted.width).clamp(0.0, 1.0);
+    final y = (hold.dy / fitted.height).clamp(0.0, 1.0);
+    final onScreen = fitted.width / image.width;
+    final pixelSize = math.max(
+      onScreen * loupeMagnification,
+      loupeMinPixelSize,
+    );
+    Color? ring;
+    if (!pickingWhiteBalance) {
+      final color = ref
+          .read(extractControllerProvider.notifier)
+          .colorAt(x, y, fine: _pixels);
+      if (color != null) {
+        ring = valueCheck ? greyColorOf(color) : colorOfOkLab(color);
+      }
+    }
+    return Positioned(
+      left: center.dx - loupeSize / 2,
+      top: center.dy - loupeSize / 2,
+      child: PhotoLoupe(
+        image: image,
+        center: Offset(x * image.width, y * image.height),
+        pixelSize: pixelSize,
+        ringColor: ring,
+        greyscale: valueCheck ? greyscaleFilter : null,
+      ),
     );
   }
 }

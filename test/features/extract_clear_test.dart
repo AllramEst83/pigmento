@@ -10,7 +10,10 @@ import '../helpers/extract_harness.dart';
 ExtractState _state(ProviderContainer c) => c.read(extractControllerProvider);
 
 ExtractFakes _fakes() => ExtractFakes(
-  files: {'town': fixtureBytes('town'), 'cliff': fixtureBytes('cliff_side_sea')},
+  files: {
+    'town': fixtureBytes('town'),
+    'cliff': fixtureBytes('cliff_side_sea'),
+  },
 );
 
 Future<void> _pickGallery(

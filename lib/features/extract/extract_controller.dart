@@ -625,10 +625,33 @@ class ExtractController extends Notifier<ExtractState> {
     );
   }
 
-  /// Handles a tap at the normalised spot ([x], [y]) of the photo: picks the
-  /// white-balance spot when armed, else adds that exact spot as a locked
-  /// colour.
-  TapOutcome tapPhoto(double x, double y) {
+  /// The colour a pick at the normalised spot ([x], [y]) adds, with the
+  /// current white balance applied: from [fine] full-resolution pixels when
+  /// given (aiming with the magnifier), else from the normalised image. Null
+  /// without a photo or on a transparent spot.
+  OkLab? colorAt(double x, double y, {RgbaPixels? fine}) {
+    final photo = state.photo;
+    if (photo == null) return null;
+    x = x.clamp(0.0, 1.0);
+    y = y.clamp(0.0, 1.0);
+    final wb = state.settings.whiteBalance;
+    if (fine != null) {
+      final gains = wb == null
+          ? null
+          : whiteBalanceGains(photo.image, wb.$1, wb.$2);
+      return fine.sample(x, y, gains: gains);
+    }
+    final image = wb == null
+        ? photo.image
+        : whiteBalance(photo.image, wb.$1, wb.$2);
+    return sampleAt(image, x, y);
+  }
+
+  /// Handles a tap (or a magnifier release) at the normalised spot ([x],
+  /// [y]) of the photo: picks the white-balance spot when armed, else adds
+  /// that exact spot as a locked colour, sampled from [fine] when given (see
+  /// [colorAt]).
+  TapOutcome tapPhoto(double x, double y, {RgbaPixels? fine}) {
     final photo = state.photo;
     if (photo == null) return TapOutcome.ignored;
     x = x.clamp(0.0, 1.0);
@@ -643,11 +666,7 @@ class ExtractController extends Notifier<ExtractState> {
       return TapOutcome.whiteBalanced;
     }
     if (settings.locked.length >= settings.count) return TapOutcome.overLimit;
-    final wb = settings.whiteBalance;
-    final image = wb == null
-        ? photo.image
-        : whiteBalance(photo.image, wb.$1, wb.$2);
-    final color = sampleAt(image, x, y);
+    final color = colorAt(x, y, fine: fine);
     if (color == null) return TapOutcome.ignored;
     _updateSettings(
       settings.copyWith(locked: [...settings.locked, color]),

@@ -41,3 +41,7 @@
 - source_spec: `_bmad-output/specs/spec-pencil-palette/stories/14-export-pdf-ase-and-gpl.md`
   summary: Test that the bundled Noto Sans OFL licence is registered and loads on the licence page.
   evidence: LicenseRegistry.addLicense in lib/main.dart is not reachable from tests; a wrong asset path would only fail at runtime on the licences page.
+
+- source_spec: `_bmad-output/specs/spec-device-test-fixes/stories/2-controls-sheet-dismissal.md`
+  summary: Ten tests fail on this machine independent of the device-test-fixes work — wheel goldens (6), fixture-photo Dominant count-6 snapshots (3), supracolor asset equals generator output (1).
+  evidence: They fail identically with the story changes stashed (baseline 6930550); likely platform/line-ending or golden-render drift, needs a look and possibly regenerated goldens/snapshots.

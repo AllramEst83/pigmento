@@ -565,7 +565,15 @@ void main() {
     Future<void> arm() async {
       await tester.tap(find.text('Controls'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Neutral spot'));
+      // The sheet's list builds lazily: scroll the item into view.
+      await tester.scrollUntilVisible(
+        find.text('Neutral spot'),
+        200,
+        scrollable: find.descendant(
+          of: find.byType(ExtractControls),
+          matching: find.byType(Scrollable),
+        ),
+      );
       await tester.pump();
       await tester.tap(find.text('Neutral spot'));
       await tester.pumpAndSettle();
@@ -629,5 +637,86 @@ void main() {
     expect(_state(c).settings.count, 5);
     expect(_state(c).result!.colors, hasLength(5));
     expect(find.byKey(const ValueKey('swatch-1')), findsOneWidget);
+  });
+
+  group('compact controls sheet dismissal', () {
+    Future<ProviderContainer> openSheet(WidgetTester tester) async {
+      final f = _fakes();
+      final c = await pumpExtract(
+        tester,
+        memoryDatabase(),
+        f,
+        width: 400,
+        height: 800,
+      );
+      await _pickGallery(tester, c, f, 'town');
+      await tester.tap(find.text('Controls'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+      return c;
+    }
+
+    testWidgets('the sheet sits on the root navigator, so its barrier '
+        'covers the app chrome above it', (tester) async {
+      await openSheet(tester);
+      final sheetContext = tester.element(find.byType(ExtractControls));
+      expect(
+        Navigator.of(sheetContext),
+        same(Navigator.of(sheetContext, rootNavigator: true)),
+      );
+    });
+
+    testWidgets('a tap above the sheet closes it', (tester) async {
+      await openSheet(tester);
+      final top = tester.getRect(find.byType(BottomSheet)).top;
+      expect(top, greaterThan(20));
+      await tester.tapAt(Offset(200, top / 2));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+    });
+
+    testWidgets('dragging the content down from the top closes it', (
+      tester,
+    ) async {
+      await openSheet(tester);
+      await tester.drag(
+        find.text('Mode'),
+        const Offset(0, 500),
+        warnIfMissed: false,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+    });
+
+    testWidgets('a short drag down snaps back open', (tester) async {
+      await openSheet(tester);
+      await tester.timedDrag(
+        find.text('Mode'),
+        const Offset(0, 60),
+        const Duration(milliseconds: 600),
+        warnIfMissed: false,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+    });
+
+    testWidgets('dragging the count slider keeps the sheet open', (
+      tester,
+    ) async {
+      final c = await openSheet(tester);
+      final before = _state(c).settings.count;
+      final slider = find.descendant(
+        of: find.byType(ExtractControls),
+        matching: find.byType(Slider),
+      );
+      await act(
+        tester,
+        c,
+        () => tester.drag(slider.first, const Offset(-150, 0)),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(_state(c).settings.count, isNot(before));
+    });
   });
 }

@@ -12,6 +12,9 @@ import 'value_study_view.dart';
 /// Width of the controls panel on medium and expanded widths.
 const double controlsPanelWidth = 320;
 
+/// Height of the compact controls sheet, as a fraction of the screen.
+const double controlsSheetSize = 0.8;
+
 /// Height of the horizontal swatch strip.
 const double stripHeight = swatchHeight + 16;
 
@@ -38,15 +41,23 @@ class _ExtractScreenState extends ConsumerState<ExtractScreen> {
     }
   }
 
+  /// Opens the controls as a modal sheet on the root navigator, so its
+  /// barrier also covers the app bar: a tap anywhere above the sheet closes
+  /// it. The whole sheet is draggable: dragging down while its content is
+  /// scrolled to the top (or flinging down) closes it.
   void _openControls() => showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     showDragHandle: true,
     isScrollControlled: true,
-    builder: (_) => ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * 0.8,
-      ),
-      child: const ExtractControls(inSheet: true),
+    builder: (_) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: controlsSheetSize,
+      maxChildSize: controlsSheetSize,
+      minChildSize: 0,
+      snap: true,
+      builder: (_, scrollController) =>
+          ExtractControls(inSheet: true, scrollController: scrollController),
     ),
   );
 

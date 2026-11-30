@@ -94,11 +94,19 @@ class PhotoButtons extends ConsumerWidget {
 /// Every extraction control. One widget: a bottom sheet on compact widths,
 /// a permanent side panel on wider ones.
 class ExtractControls extends ConsumerWidget {
-  const ExtractControls({super.key, this.inSheet = false});
+  const ExtractControls({
+    super.key,
+    this.inSheet = false,
+    this.scrollController,
+  });
 
   /// Shown in the compact bottom sheet: arming the neutral spot closes it
   /// so the photo can be tapped.
   final bool inSheet;
+
+  /// The sheet's scroll controller, so dragging the content also drags the
+  /// sheet (and closes it once dragged down from the top).
+  final ScrollController? scrollController;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -114,7 +122,8 @@ class ExtractControls extends ConsumerWidget {
 
     return ListView(
       key: const ValueKey('extract-controls'),
-      shrinkWrap: true,
+      controller: scrollController,
+      shrinkWrap: scrollController == null,
       padding: const EdgeInsets.only(bottom: 16),
       children: [
         const Padding(

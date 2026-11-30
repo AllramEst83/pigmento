@@ -6,6 +6,9 @@ abstract final class AppRoutes {
   static const wheel = '/wheel';
   static const extract = '/extract';
   static const swatches = '/swatches';
+
+  /// One saved swatch, pushed above the library.
+  static String swatch(int id) => '$swatches/$id';
   static const pencils = '/pencils';
   static const settings = '/settings';
 

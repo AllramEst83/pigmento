@@ -11,6 +11,9 @@ abstract interface class WheelHaptics {
 
   /// A motion settled on a pencil (stronger).
   void settleTick();
+
+  /// A pencil was long-pressed into the Picks tray.
+  void pickTick();
 }
 
 /// Plays the ticks through the platform: [HapticFeedback.selectionClick] for
@@ -26,6 +29,9 @@ class PlatformWheelHaptics implements WheelHaptics {
 
   @override
   void settleTick() => HapticFeedback.lightImpact();
+
+  @override
+  void pickTick() => HapticFeedback.mediumImpact();
 }
 
 final wheelHapticsProvider = Provider<WheelHaptics>(

@@ -1142,6 +1142,1043 @@ class ColorOverridesCompanion extends UpdateCompanion<ColorOverrideRow> {
   }
 }
 
+class $SwatchesTable extends Swatches
+    with TableInfo<$SwatchesTable, SwatchRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SwatchesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _systemIdMeta = const VerificationMeta(
+    'systemId',
+  );
+  @override
+  late final GeneratedColumn<String> systemId = GeneratedColumn<String>(
+    'system_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<SwatchSource, String> source =
+      GeneratedColumn<String>(
+        'source',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<SwatchSource>($SwatchesTable.$convertersource);
+  @override
+  late final GeneratedColumnWithTypeConverter<HarmonyType?, String>
+  harmonyType = GeneratedColumn<String>(
+    'harmony_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  ).withConverter<HarmonyType?>($SwatchesTable.$converterharmonyTypen);
+  static const VerificationMeta _thumbnailMeta = const VerificationMeta(
+    'thumbnail',
+  );
+  @override
+  late final GeneratedColumn<String> thumbnail = GeneratedColumn<String>(
+    'thumbnail',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    createdAt,
+    updatedAt,
+    systemId,
+    source,
+    harmonyType,
+    thumbnail,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'swatches';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SwatchRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('system_id')) {
+      context.handle(
+        _systemIdMeta,
+        systemId.isAcceptableOrUnknown(data['system_id']!, _systemIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_systemIdMeta);
+    }
+    if (data.containsKey('thumbnail')) {
+      context.handle(
+        _thumbnailMeta,
+        thumbnail.isAcceptableOrUnknown(data['thumbnail']!, _thumbnailMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SwatchRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SwatchRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      systemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}system_id'],
+      )!,
+      source: $SwatchesTable.$convertersource.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}source'],
+        )!,
+      ),
+      harmonyType: $SwatchesTable.$converterharmonyTypen.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}harmony_type'],
+        ),
+      ),
+      thumbnail: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}thumbnail'],
+      ),
+    );
+  }
+
+  @override
+  $SwatchesTable createAlias(String alias) {
+    return $SwatchesTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<SwatchSource, String, String> $convertersource =
+      const EnumNameConverter<SwatchSource>(SwatchSource.values);
+  static JsonTypeConverter2<HarmonyType, String, String> $converterharmonyType =
+      const EnumNameConverter<HarmonyType>(HarmonyType.values);
+  static JsonTypeConverter2<HarmonyType?, String?, String?>
+  $converterharmonyTypen = JsonTypeConverter2.asNullable($converterharmonyType);
+}
+
+class SwatchRow extends DataClass implements Insertable<SwatchRow> {
+  final int id;
+  final String name;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final String systemId;
+  final SwatchSource source;
+  final HarmonyType? harmonyType;
+
+  /// File name of the swatch's thumbnail in the swatches folder, or null.
+  final String? thumbnail;
+  const SwatchRow({
+    required this.id,
+    required this.name,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.systemId,
+    required this.source,
+    this.harmonyType,
+    this.thumbnail,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    map['system_id'] = Variable<String>(systemId);
+    {
+      map['source'] = Variable<String>(
+        $SwatchesTable.$convertersource.toSql(source),
+      );
+    }
+    if (!nullToAbsent || harmonyType != null) {
+      map['harmony_type'] = Variable<String>(
+        $SwatchesTable.$converterharmonyTypen.toSql(harmonyType),
+      );
+    }
+    if (!nullToAbsent || thumbnail != null) {
+      map['thumbnail'] = Variable<String>(thumbnail);
+    }
+    return map;
+  }
+
+  SwatchesCompanion toCompanion(bool nullToAbsent) {
+    return SwatchesCompanion(
+      id: Value(id),
+      name: Value(name),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      systemId: Value(systemId),
+      source: Value(source),
+      harmonyType: harmonyType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(harmonyType),
+      thumbnail: thumbnail == null && nullToAbsent
+          ? const Value.absent()
+          : Value(thumbnail),
+    );
+  }
+
+  factory SwatchRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SwatchRow(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      systemId: serializer.fromJson<String>(json['systemId']),
+      source: $SwatchesTable.$convertersource.fromJson(
+        serializer.fromJson<String>(json['source']),
+      ),
+      harmonyType: $SwatchesTable.$converterharmonyTypen.fromJson(
+        serializer.fromJson<String?>(json['harmonyType']),
+      ),
+      thumbnail: serializer.fromJson<String?>(json['thumbnail']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'systemId': serializer.toJson<String>(systemId),
+      'source': serializer.toJson<String>(
+        $SwatchesTable.$convertersource.toJson(source),
+      ),
+      'harmonyType': serializer.toJson<String?>(
+        $SwatchesTable.$converterharmonyTypen.toJson(harmonyType),
+      ),
+      'thumbnail': serializer.toJson<String?>(thumbnail),
+    };
+  }
+
+  SwatchRow copyWith({
+    int? id,
+    String? name,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    String? systemId,
+    SwatchSource? source,
+    Value<HarmonyType?> harmonyType = const Value.absent(),
+    Value<String?> thumbnail = const Value.absent(),
+  }) => SwatchRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    systemId: systemId ?? this.systemId,
+    source: source ?? this.source,
+    harmonyType: harmonyType.present ? harmonyType.value : this.harmonyType,
+    thumbnail: thumbnail.present ? thumbnail.value : this.thumbnail,
+  );
+  SwatchRow copyWithCompanion(SwatchesCompanion data) {
+    return SwatchRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      systemId: data.systemId.present ? data.systemId.value : this.systemId,
+      source: data.source.present ? data.source.value : this.source,
+      harmonyType: data.harmonyType.present
+          ? data.harmonyType.value
+          : this.harmonyType,
+      thumbnail: data.thumbnail.present ? data.thumbnail.value : this.thumbnail,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SwatchRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('systemId: $systemId, ')
+          ..write('source: $source, ')
+          ..write('harmonyType: $harmonyType, ')
+          ..write('thumbnail: $thumbnail')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    createdAt,
+    updatedAt,
+    systemId,
+    source,
+    harmonyType,
+    thumbnail,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SwatchRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.systemId == this.systemId &&
+          other.source == this.source &&
+          other.harmonyType == this.harmonyType &&
+          other.thumbnail == this.thumbnail);
+}
+
+class SwatchesCompanion extends UpdateCompanion<SwatchRow> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<String> systemId;
+  final Value<SwatchSource> source;
+  final Value<HarmonyType?> harmonyType;
+  final Value<String?> thumbnail;
+  const SwatchesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.systemId = const Value.absent(),
+    this.source = const Value.absent(),
+    this.harmonyType = const Value.absent(),
+    this.thumbnail = const Value.absent(),
+  });
+  SwatchesCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    required String systemId,
+    required SwatchSource source,
+    this.harmonyType = const Value.absent(),
+    this.thumbnail = const Value.absent(),
+  }) : name = Value(name),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       systemId = Value(systemId),
+       source = Value(source);
+  static Insertable<SwatchRow> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<String>? systemId,
+    Expression<String>? source,
+    Expression<String>? harmonyType,
+    Expression<String>? thumbnail,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (systemId != null) 'system_id': systemId,
+      if (source != null) 'source': source,
+      if (harmonyType != null) 'harmony_type': harmonyType,
+      if (thumbnail != null) 'thumbnail': thumbnail,
+    });
+  }
+
+  SwatchesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<String>? systemId,
+    Value<SwatchSource>? source,
+    Value<HarmonyType?>? harmonyType,
+    Value<String?>? thumbnail,
+  }) {
+    return SwatchesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      systemId: systemId ?? this.systemId,
+      source: source ?? this.source,
+      harmonyType: harmonyType ?? this.harmonyType,
+      thumbnail: thumbnail ?? this.thumbnail,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (systemId.present) {
+      map['system_id'] = Variable<String>(systemId.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(
+        $SwatchesTable.$convertersource.toSql(source.value),
+      );
+    }
+    if (harmonyType.present) {
+      map['harmony_type'] = Variable<String>(
+        $SwatchesTable.$converterharmonyTypen.toSql(harmonyType.value),
+      );
+    }
+    if (thumbnail.present) {
+      map['thumbnail'] = Variable<String>(thumbnail.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SwatchesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('systemId: $systemId, ')
+          ..write('source: $source, ')
+          ..write('harmonyType: $harmonyType, ')
+          ..write('thumbnail: $thumbnail')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SwatchEntriesTable extends SwatchEntries
+    with TableInfo<$SwatchEntriesTable, SwatchEntryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SwatchEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _swatchIdMeta = const VerificationMeta(
+    'swatchId',
+  );
+  @override
+  late final GeneratedColumn<int> swatchId = GeneratedColumn<int>(
+    'swatch_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _codeMeta = const VerificationMeta('code');
+  @override
+  late final GeneratedColumn<String> code = GeneratedColumn<String>(
+    'code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hexMeta = const VerificationMeta('hex');
+  @override
+  late final GeneratedColumn<String> hex = GeneratedColumn<String>(
+    'hex',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _originalHexMeta = const VerificationMeta(
+    'originalHex',
+  );
+  @override
+  late final GeneratedColumn<String> originalHex = GeneratedColumn<String>(
+    'original_hex',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _candidatesMeta = const VerificationMeta(
+    'candidates',
+  );
+  @override
+  late final GeneratedColumn<String> candidates = GeneratedColumn<String>(
+    'candidates',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    swatchId,
+    position,
+    code,
+    name,
+    hex,
+    originalHex,
+    note,
+    candidates,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'swatch_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SwatchEntryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('swatch_id')) {
+      context.handle(
+        _swatchIdMeta,
+        swatchId.isAcceptableOrUnknown(data['swatch_id']!, _swatchIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_swatchIdMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    if (data.containsKey('code')) {
+      context.handle(
+        _codeMeta,
+        code.isAcceptableOrUnknown(data['code']!, _codeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_codeMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('hex')) {
+      context.handle(
+        _hexMeta,
+        hex.isAcceptableOrUnknown(data['hex']!, _hexMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hexMeta);
+    }
+    if (data.containsKey('original_hex')) {
+      context.handle(
+        _originalHexMeta,
+        originalHex.isAcceptableOrUnknown(
+          data['original_hex']!,
+          _originalHexMeta,
+        ),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('candidates')) {
+      context.handle(
+        _candidatesMeta,
+        candidates.isAcceptableOrUnknown(data['candidates']!, _candidatesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_candidatesMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {swatchId, position};
+  @override
+  SwatchEntryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SwatchEntryRow(
+      swatchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}swatch_id'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      code: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}code'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      hex: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hex'],
+      )!,
+      originalHex: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}original_hex'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      candidates: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}candidates'],
+      )!,
+    );
+  }
+
+  @override
+  $SwatchEntriesTable createAlias(String alias) {
+    return $SwatchEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class SwatchEntryRow extends DataClass implements Insertable<SwatchEntryRow> {
+  final int swatchId;
+
+  /// 0-based position in the swatch.
+  final int position;
+  final String code;
+  final String name;
+  final String hex;
+  final String? originalHex;
+  final String? note;
+
+  /// The top-3 candidates as a JSON list.
+  final String candidates;
+  const SwatchEntryRow({
+    required this.swatchId,
+    required this.position,
+    required this.code,
+    required this.name,
+    required this.hex,
+    this.originalHex,
+    this.note,
+    required this.candidates,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['swatch_id'] = Variable<int>(swatchId);
+    map['position'] = Variable<int>(position);
+    map['code'] = Variable<String>(code);
+    map['name'] = Variable<String>(name);
+    map['hex'] = Variable<String>(hex);
+    if (!nullToAbsent || originalHex != null) {
+      map['original_hex'] = Variable<String>(originalHex);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['candidates'] = Variable<String>(candidates);
+    return map;
+  }
+
+  SwatchEntriesCompanion toCompanion(bool nullToAbsent) {
+    return SwatchEntriesCompanion(
+      swatchId: Value(swatchId),
+      position: Value(position),
+      code: Value(code),
+      name: Value(name),
+      hex: Value(hex),
+      originalHex: originalHex == null && nullToAbsent
+          ? const Value.absent()
+          : Value(originalHex),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      candidates: Value(candidates),
+    );
+  }
+
+  factory SwatchEntryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SwatchEntryRow(
+      swatchId: serializer.fromJson<int>(json['swatchId']),
+      position: serializer.fromJson<int>(json['position']),
+      code: serializer.fromJson<String>(json['code']),
+      name: serializer.fromJson<String>(json['name']),
+      hex: serializer.fromJson<String>(json['hex']),
+      originalHex: serializer.fromJson<String?>(json['originalHex']),
+      note: serializer.fromJson<String?>(json['note']),
+      candidates: serializer.fromJson<String>(json['candidates']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'swatchId': serializer.toJson<int>(swatchId),
+      'position': serializer.toJson<int>(position),
+      'code': serializer.toJson<String>(code),
+      'name': serializer.toJson<String>(name),
+      'hex': serializer.toJson<String>(hex),
+      'originalHex': serializer.toJson<String?>(originalHex),
+      'note': serializer.toJson<String?>(note),
+      'candidates': serializer.toJson<String>(candidates),
+    };
+  }
+
+  SwatchEntryRow copyWith({
+    int? swatchId,
+    int? position,
+    String? code,
+    String? name,
+    String? hex,
+    Value<String?> originalHex = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+    String? candidates,
+  }) => SwatchEntryRow(
+    swatchId: swatchId ?? this.swatchId,
+    position: position ?? this.position,
+    code: code ?? this.code,
+    name: name ?? this.name,
+    hex: hex ?? this.hex,
+    originalHex: originalHex.present ? originalHex.value : this.originalHex,
+    note: note.present ? note.value : this.note,
+    candidates: candidates ?? this.candidates,
+  );
+  SwatchEntryRow copyWithCompanion(SwatchEntriesCompanion data) {
+    return SwatchEntryRow(
+      swatchId: data.swatchId.present ? data.swatchId.value : this.swatchId,
+      position: data.position.present ? data.position.value : this.position,
+      code: data.code.present ? data.code.value : this.code,
+      name: data.name.present ? data.name.value : this.name,
+      hex: data.hex.present ? data.hex.value : this.hex,
+      originalHex: data.originalHex.present
+          ? data.originalHex.value
+          : this.originalHex,
+      note: data.note.present ? data.note.value : this.note,
+      candidates: data.candidates.present
+          ? data.candidates.value
+          : this.candidates,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SwatchEntryRow(')
+          ..write('swatchId: $swatchId, ')
+          ..write('position: $position, ')
+          ..write('code: $code, ')
+          ..write('name: $name, ')
+          ..write('hex: $hex, ')
+          ..write('originalHex: $originalHex, ')
+          ..write('note: $note, ')
+          ..write('candidates: $candidates')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    swatchId,
+    position,
+    code,
+    name,
+    hex,
+    originalHex,
+    note,
+    candidates,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SwatchEntryRow &&
+          other.swatchId == this.swatchId &&
+          other.position == this.position &&
+          other.code == this.code &&
+          other.name == this.name &&
+          other.hex == this.hex &&
+          other.originalHex == this.originalHex &&
+          other.note == this.note &&
+          other.candidates == this.candidates);
+}
+
+class SwatchEntriesCompanion extends UpdateCompanion<SwatchEntryRow> {
+  final Value<int> swatchId;
+  final Value<int> position;
+  final Value<String> code;
+  final Value<String> name;
+  final Value<String> hex;
+  final Value<String?> originalHex;
+  final Value<String?> note;
+  final Value<String> candidates;
+  final Value<int> rowid;
+  const SwatchEntriesCompanion({
+    this.swatchId = const Value.absent(),
+    this.position = const Value.absent(),
+    this.code = const Value.absent(),
+    this.name = const Value.absent(),
+    this.hex = const Value.absent(),
+    this.originalHex = const Value.absent(),
+    this.note = const Value.absent(),
+    this.candidates = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SwatchEntriesCompanion.insert({
+    required int swatchId,
+    required int position,
+    required String code,
+    required String name,
+    required String hex,
+    this.originalHex = const Value.absent(),
+    this.note = const Value.absent(),
+    required String candidates,
+    this.rowid = const Value.absent(),
+  }) : swatchId = Value(swatchId),
+       position = Value(position),
+       code = Value(code),
+       name = Value(name),
+       hex = Value(hex),
+       candidates = Value(candidates);
+  static Insertable<SwatchEntryRow> custom({
+    Expression<int>? swatchId,
+    Expression<int>? position,
+    Expression<String>? code,
+    Expression<String>? name,
+    Expression<String>? hex,
+    Expression<String>? originalHex,
+    Expression<String>? note,
+    Expression<String>? candidates,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (swatchId != null) 'swatch_id': swatchId,
+      if (position != null) 'position': position,
+      if (code != null) 'code': code,
+      if (name != null) 'name': name,
+      if (hex != null) 'hex': hex,
+      if (originalHex != null) 'original_hex': originalHex,
+      if (note != null) 'note': note,
+      if (candidates != null) 'candidates': candidates,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SwatchEntriesCompanion copyWith({
+    Value<int>? swatchId,
+    Value<int>? position,
+    Value<String>? code,
+    Value<String>? name,
+    Value<String>? hex,
+    Value<String?>? originalHex,
+    Value<String?>? note,
+    Value<String>? candidates,
+    Value<int>? rowid,
+  }) {
+    return SwatchEntriesCompanion(
+      swatchId: swatchId ?? this.swatchId,
+      position: position ?? this.position,
+      code: code ?? this.code,
+      name: name ?? this.name,
+      hex: hex ?? this.hex,
+      originalHex: originalHex ?? this.originalHex,
+      note: note ?? this.note,
+      candidates: candidates ?? this.candidates,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (swatchId.present) {
+      map['swatch_id'] = Variable<int>(swatchId.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (code.present) {
+      map['code'] = Variable<String>(code.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (hex.present) {
+      map['hex'] = Variable<String>(hex.value);
+    }
+    if (originalHex.present) {
+      map['original_hex'] = Variable<String>(originalHex.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (candidates.present) {
+      map['candidates'] = Variable<String>(candidates.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SwatchEntriesCompanion(')
+          ..write('swatchId: $swatchId, ')
+          ..write('position: $position, ')
+          ..write('code: $code, ')
+          ..write('name: $name, ')
+          ..write('hex: $hex, ')
+          ..write('originalHex: $originalHex, ')
+          ..write('note: $note, ')
+          ..write('candidates: $candidates, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1150,6 +2187,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $CollectionChangesTable collectionChanges =
       $CollectionChangesTable(this);
   late final $ColorOverridesTable colorOverrides = $ColorOverridesTable(this);
+  late final $SwatchesTable swatches = $SwatchesTable(this);
+  late final $SwatchEntriesTable swatchEntries = $SwatchEntriesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1159,6 +2198,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     collections,
     collectionChanges,
     colorOverrides,
+    swatches,
+    swatchEntries,
   ];
 }
 
@@ -1893,6 +2934,533 @@ typedef $$ColorOverridesTableProcessedTableManager =
       ColorOverrideRow,
       PrefetchHooks Function()
     >;
+typedef $$SwatchesTableCreateCompanionBuilder = SwatchesCompanion Function({
+  Value<int> id,
+  required String name,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  required String systemId,
+  required SwatchSource source,
+  Value<HarmonyType?> harmonyType,
+  Value<String?> thumbnail,
+});
+typedef $$SwatchesTableUpdateCompanionBuilder = SwatchesCompanion Function({
+  Value<int> id,
+  Value<String> name,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<String> systemId,
+  Value<SwatchSource> source,
+  Value<HarmonyType?> harmonyType,
+  Value<String?> thumbnail,
+});
+
+class $$SwatchesTableFilterComposer
+    extends Composer<_$AppDatabase, $SwatchesTable> {
+  $$SwatchesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get systemId => $composableBuilder(
+    column: $table.systemId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<SwatchSource, SwatchSource, String>
+  get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<HarmonyType?, HarmonyType, String>
+  get harmonyType => $composableBuilder(
+    column: $table.harmonyType,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get thumbnail => $composableBuilder(
+    column: $table.thumbnail,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SwatchesTableOrderingComposer
+    extends Composer<_$AppDatabase, $SwatchesTable> {
+  $$SwatchesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get systemId => $composableBuilder(
+    column: $table.systemId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get harmonyType => $composableBuilder(
+    column: $table.harmonyType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get thumbnail => $composableBuilder(
+    column: $table.thumbnail,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SwatchesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SwatchesTable> {
+  $$SwatchesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get systemId =>
+      $composableBuilder(column: $table.systemId, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<SwatchSource, String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<HarmonyType?, String> get harmonyType =>
+      $composableBuilder(
+        column: $table.harmonyType,
+        builder: (column) => column,
+      );
+
+  GeneratedColumn<String> get thumbnail =>
+      $composableBuilder(column: $table.thumbnail, builder: (column) => column);
+}
+
+class $$SwatchesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SwatchesTable,
+          SwatchRow,
+          $$SwatchesTableFilterComposer,
+          $$SwatchesTableOrderingComposer,
+          $$SwatchesTableAnnotationComposer,
+          $$SwatchesTableCreateCompanionBuilder,
+          $$SwatchesTableUpdateCompanionBuilder,
+          (SwatchRow, BaseReferences<_$AppDatabase, $SwatchesTable, SwatchRow>),
+          SwatchRow,
+          PrefetchHooks Function()
+        > {
+  $$SwatchesTableTableManager(_$AppDatabase db, $SwatchesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SwatchesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SwatchesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SwatchesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<String> systemId = const Value.absent(),
+                Value<SwatchSource> source = const Value.absent(),
+                Value<HarmonyType?> harmonyType = const Value.absent(),
+                Value<String?> thumbnail = const Value.absent(),
+              }) => SwatchesCompanion(
+                id: id,
+                name: name,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                systemId: systemId,
+                source: source,
+                harmonyType: harmonyType,
+                thumbnail: thumbnail,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                required String systemId,
+                required SwatchSource source,
+                Value<HarmonyType?> harmonyType = const Value.absent(),
+                Value<String?> thumbnail = const Value.absent(),
+              }) => SwatchesCompanion.insert(
+                id: id,
+                name: name,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                systemId: systemId,
+                source: source,
+                harmonyType: harmonyType,
+                thumbnail: thumbnail,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SwatchesTable, SwatchRow>(table),
+                  BaseReferences<_$AppDatabase, $SwatchesTable, SwatchRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SwatchesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SwatchesTable,
+      SwatchRow,
+      $$SwatchesTableFilterComposer,
+      $$SwatchesTableOrderingComposer,
+      $$SwatchesTableAnnotationComposer,
+      $$SwatchesTableCreateCompanionBuilder,
+      $$SwatchesTableUpdateCompanionBuilder,
+      (SwatchRow, BaseReferences<_$AppDatabase, $SwatchesTable, SwatchRow>),
+      SwatchRow,
+      PrefetchHooks Function()
+    >;
+typedef $$SwatchEntriesTableCreateCompanionBuilder =
+    SwatchEntriesCompanion Function({
+      required int swatchId,
+      required int position,
+      required String code,
+      required String name,
+      required String hex,
+      Value<String?> originalHex,
+      Value<String?> note,
+      required String candidates,
+      Value<int> rowid,
+    });
+typedef $$SwatchEntriesTableUpdateCompanionBuilder =
+    SwatchEntriesCompanion Function({
+      Value<int> swatchId,
+      Value<int> position,
+      Value<String> code,
+      Value<String> name,
+      Value<String> hex,
+      Value<String?> originalHex,
+      Value<String?> note,
+      Value<String> candidates,
+      Value<int> rowid,
+    });
+
+class $$SwatchEntriesTableFilterComposer
+    extends Composer<_$AppDatabase, $SwatchEntriesTable> {
+  $$SwatchEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get swatchId => $composableBuilder(
+    column: $table.swatchId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get code => $composableBuilder(
+    column: $table.code,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hex => $composableBuilder(
+    column: $table.hex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get originalHex => $composableBuilder(
+    column: $table.originalHex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get candidates => $composableBuilder(
+    column: $table.candidates,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SwatchEntriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $SwatchEntriesTable> {
+  $$SwatchEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get swatchId => $composableBuilder(
+    column: $table.swatchId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get code => $composableBuilder(
+    column: $table.code,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hex => $composableBuilder(
+    column: $table.hex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get originalHex => $composableBuilder(
+    column: $table.originalHex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get candidates => $composableBuilder(
+    column: $table.candidates,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SwatchEntriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SwatchEntriesTable> {
+  $$SwatchEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get swatchId =>
+      $composableBuilder(column: $table.swatchId, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<String> get code =>
+      $composableBuilder(column: $table.code, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get hex =>
+      $composableBuilder(column: $table.hex, builder: (column) => column);
+
+  GeneratedColumn<String> get originalHex => $composableBuilder(
+    column: $table.originalHex,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get candidates => $composableBuilder(
+    column: $table.candidates,
+    builder: (column) => column,
+  );
+}
+
+class $$SwatchEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SwatchEntriesTable,
+          SwatchEntryRow,
+          $$SwatchEntriesTableFilterComposer,
+          $$SwatchEntriesTableOrderingComposer,
+          $$SwatchEntriesTableAnnotationComposer,
+          $$SwatchEntriesTableCreateCompanionBuilder,
+          $$SwatchEntriesTableUpdateCompanionBuilder,
+          (
+            SwatchEntryRow,
+            BaseReferences<_$AppDatabase, $SwatchEntriesTable, SwatchEntryRow>,
+          ),
+          SwatchEntryRow,
+          PrefetchHooks Function()
+        > {
+  $$SwatchEntriesTableTableManager(_$AppDatabase db, $SwatchEntriesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SwatchEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SwatchEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SwatchEntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> swatchId = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<String> code = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> hex = const Value.absent(),
+                Value<String?> originalHex = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<String> candidates = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SwatchEntriesCompanion(
+                swatchId: swatchId,
+                position: position,
+                code: code,
+                name: name,
+                hex: hex,
+                originalHex: originalHex,
+                note: note,
+                candidates: candidates,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int swatchId,
+                required int position,
+                required String code,
+                required String name,
+                required String hex,
+                Value<String?> originalHex = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                required String candidates,
+                Value<int> rowid = const Value.absent(),
+              }) => SwatchEntriesCompanion.insert(
+                swatchId: swatchId,
+                position: position,
+                code: code,
+                name: name,
+                hex: hex,
+                originalHex: originalHex,
+                note: note,
+                candidates: candidates,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SwatchEntriesTable, SwatchEntryRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SwatchEntriesTable,
+                    SwatchEntryRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SwatchEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SwatchEntriesTable,
+      SwatchEntryRow,
+      $$SwatchEntriesTableFilterComposer,
+      $$SwatchEntriesTableOrderingComposer,
+      $$SwatchEntriesTableAnnotationComposer,
+      $$SwatchEntriesTableCreateCompanionBuilder,
+      $$SwatchEntriesTableUpdateCompanionBuilder,
+      (
+        SwatchEntryRow,
+        BaseReferences<_$AppDatabase, $SwatchEntriesTable, SwatchEntryRow>,
+      ),
+      SwatchEntryRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -1905,4 +3473,8 @@ class $AppDatabaseManager {
       $$CollectionChangesTableTableManager(_db, _db.collectionChanges);
   $$ColorOverridesTableTableManager get colorOverrides =>
       $$ColorOverridesTableTableManager(_db, _db.colorOverrides);
+  $$SwatchesTableTableManager get swatches =>
+      $$SwatchesTableTableManager(_db, _db.swatches);
+  $$SwatchEntriesTableTableManager get swatchEntries =>
+      $$SwatchEntriesTableTableManager(_db, _db.swatchEntries);
 }

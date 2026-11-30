@@ -450,6 +450,20 @@ void main() {
     expect(c.read(wheelSelectionProvider)!.item.code, code);
   });
 
+  for (final width in [700.0, 1000.0]) {
+    testWidgets('Save is shown and enabled once a strip shows at '
+        '${width.toInt()} dp', (tester) async {
+      final f = _fakes();
+      final c = await pumpExtract(tester, memoryDatabase(), f, width: width);
+      await _pickGallery(tester, c, f, 'hote_view');
+      expect(_view(c).swatches, isNotEmpty);
+      final save = find.byKey(const ValueKey('extract-save'));
+      expect(save, findsOneWidget);
+      expect(tester.widget<ButtonStyleButton>(save).onPressed, isNotNull);
+      expect(tester.getSize(save).height, greaterThanOrEqualTo(40));
+    });
+  }
+
   testWidgets('white balance: neutral spot, then tap', (tester) async {
     final f = _fakes();
     final c = await pumpExtract(tester, memoryDatabase(), f, width: 700);

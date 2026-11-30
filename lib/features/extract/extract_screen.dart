@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../ui/breakpoints.dart';
 import 'extract_controller.dart';
 import 'extract_controls.dart';
+import 'extract_save.dart';
 import 'photo_view.dart';
 import 'swatch_strip.dart';
 
@@ -73,14 +74,18 @@ class _ExtractScreenState extends ConsumerState<ExtractScreen> {
             const SizedBox(height: stripHeight, child: SwatchStrip()),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: FilledButton.tonalIcon(
-                  key: const ValueKey('controls-button'),
-                  onPressed: _openControls,
-                  icon: const Icon(Icons.tune),
-                  label: const Text('Controls'),
-                ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  const ExtractSaveButton(),
+                  const SizedBox(width: 12),
+                  FilledButton.tonalIcon(
+                    key: const ValueKey('controls-button'),
+                    onPressed: _openControls,
+                    icon: const Icon(Icons.tune),
+                    label: const Text('Controls'),
+                  ),
+                ],
               ),
             ),
           ],
@@ -93,6 +98,13 @@ class _ExtractScreenState extends ConsumerState<ExtractScreen> {
                 children: [
                   Expanded(child: photo),
                   const SizedBox(height: stripHeight, child: SwatchStrip()),
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: ExtractSaveButton(),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -109,7 +121,15 @@ class _ExtractScreenState extends ConsumerState<ExtractScreen> {
             const VerticalDivider(width: 1),
             const SizedBox(
               width: swatchWidth + 16,
-              child: SwatchStrip(axis: Axis.vertical),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: ExtractSaveButton(),
+                  ),
+                  Expanded(child: SwatchStrip(axis: Axis.vertical)),
+                ],
+              ),
             ),
           ],
         );

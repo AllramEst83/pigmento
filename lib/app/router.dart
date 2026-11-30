@@ -8,6 +8,7 @@ import '../features/onboarding/onboarding_screen.dart';
 import '../features/pencils/collection_providers.dart';
 import '../features/pencils/pencils_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/swatches/swatch_detail_screen.dart';
 import '../features/swatches/swatches_screen.dart';
 import '../features/wheel/wheel_screen.dart';
 import '../ui/adaptive_scaffold.dart';
@@ -62,6 +63,14 @@ GoRouter createRouter({
               GoRoute(
                 path: AppRoutes.swatches,
                 builder: (context, state) => const SwatchesScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (context, state) => SwatchDetailScreen(
+                      id: int.tryParse(state.pathParameters['id']!),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

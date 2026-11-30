@@ -2,7 +2,8 @@
 title: 'Swatches library and editing'
 type: 'feature'
 created: '2026-11-30'
-status: 'ready-for-dev'
+status: 'done'
+baseline_commit: 'e2ab02e13219ba7577a9efc78b7d9c89858644da'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
@@ -97,16 +98,16 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `lib/core/model/swatch.dart` -- `Swatch`, `SwatchEntry`, `SwatchCandidate`, `SwatchSource`
-- [ ] `lib/data/db/app_database.dart` (+ generated) -- tables and the v4 migration
-- [ ] `lib/data/swatches/swatch_repository.dart` -- watch all, watch one, create (with thumbnail bytes), rename, reorder, swap, set note, delete entry and restore it, duplicate, delete and restore, replace entries (re-match and undo), thumbnail files through an injectable directory; providers
-- [ ] `lib/features/swatches/swatch_builders.dart` -- build entries from the extract view, a harmony result, and picks (matched top-3)
-- [ ] `lib/features/extract/*` -- Save button, name dialog, thumbnail encoding
-- [ ] `lib/features/wheel/*` -- Save harmony button; long-press → `wheelPicksProvider` tray with chips and Save
-- [ ] `lib/features/swatches/swatches_screen.dart`, `swatch_card.dart`, `swatch_detail_screen.dart`, `save_swatch_dialog.dart`; `lib/app/router.dart` -- library, search, filters, detail editing, flags, re-match, undo snackbars
-- [ ] `test/data/swatches/swatch_repository_test.dart` -- CRUD, undo, snapshot (a collection change leaves rows unchanged), v3→v4 migration, thumbnail file lifecycle
-- [ ] `test/features/swatches_test.dart` -- the library, search, filter and detail rows
-- [ ] `test/features/swatch_saving_test.dart` -- the save-from-Extract, harmony and Picks rows
+- [x] `lib/core/model/swatch.dart` -- `Swatch`, `SwatchEntry`, `SwatchCandidate`, `SwatchSource`
+- [x] `lib/data/db/app_database.dart` (+ generated) -- tables and the v4 migration
+- [x] `lib/data/swatches/swatch_repository.dart` -- watch all, watch one, create (with thumbnail bytes), rename, reorder, swap, set note, delete entry and restore it, duplicate, delete and restore, replace entries (re-match and undo), thumbnail files through an injectable directory; providers
+- [x] `lib/features/swatches/swatch_builders.dart` -- build entries from the extract view, a harmony result, and picks (matched top-3)
+- [x] `lib/features/extract/*` -- Save button, name dialog, thumbnail encoding
+- [x] `lib/features/wheel/*` -- Save harmony button; long-press → `wheelPicksProvider` tray with chips and Save
+- [x] `lib/features/swatches/swatches_screen.dart`, `swatch_card.dart`, `swatch_detail_screen.dart`, `save_swatch_dialog.dart`; `lib/app/router.dart` -- library, search, filters, detail editing, flags, re-match, undo snackbars
+- [x] `test/data/swatches/swatch_repository_test.dart` -- CRUD, undo, snapshot (a collection change leaves rows unchanged), v3→v4 migration, thumbnail file lifecycle
+- [x] `test/features/swatches_test.dart` -- the library, search, filter and detail rows
+- [x] `test/features/swatch_saving_test.dart` -- the save-from-Extract, harmony and Picks rows
 
 **Acceptance Criteria:**
 - Given a saved swatch, when an owned pencil in it is removed, then its rows in the database are byte-identical before and after, and the detail flags that entry.
@@ -117,6 +118,27 @@ context:
 ## Spec Change Log
 
 ## Review Triage Log
+
+| # | Layer | Finding | Verdict | Evidence | Route |
+|---|-------|---------|---------|----------|-------|
+| 1 | blind, edge, verif-gap | The Picks tray survives a system change, so a swatch mixes systems | medium | `wheelPicksProvider` never watches `activeSystemProvider`; `saveSwatch` reads the system id at save time | patch |
+| 2 | blind, edge, verif-gap | Save with no active system fails silently; a thumbnail failure fails the whole save | medium | `systemId == null` returns null after the dialog; `image.clone()` sits outside the try | patch |
+| 3 | blind, edge | Detail-screen writes and undos have no error handling | medium | e.g. Undo after the swatch was deleted throws `StateError` unhandled | patch |
+| 4 | blind, edge | Reorder snaps back, keys are by position, stale indices, repo RangeError | medium | `ValueKey('entry-$i')`; the move only shows after the stream re-emits | patch |
+| 5 | blind | Re-match keeps a stale "No close pencil" note | medium | `rematchEntries` copies notes unchanged | patch |
+| 6 | blind, edge | One malformed candidates row breaks the whole library | low | direct: try/catch to empty candidates | patch |
+| 7 | verif-gap | UI delete never checked to purge the thumbnail | medium | the only UI delete test uses a picks swatch and Undo | patch |
+| 8 | verif-gap | Real `/swatches/:id` route, the View action and the not-found state are untested | medium | tests use a hand-copied router | patch |
+| 9 | verif-gap | Extract Save not checked at 700/1000 dp | medium | only the 400 dp layout is tested | patch |
+| 10 | verif-gap | Save-failure snackbar and `create` rollback are untested | medium | every create succeeds in tests | patch |
+| 11 | verif-gap | Screen-reader "Add to picks" action is untested | medium | only long-press is tested | patch |
+| 12 | blind, edge | Thumbnails orphaned if the app dies during the delete snackbar | low | rare; the cleanup is a new startup sweep | reject |
+| 13 | blind | No foreign key or cascade on entries | low | a single write path deletes entries in the same transaction | reject |
+| 14 | blind | Harmony slots with a null candidate are dropped | low | null only with an empty palette, where nothing can be saved | reject |
+| 15 | blind | Raw error text in the load-error states | low | local DB errors only; same pattern as earlier stories | reject |
+| 16 | blind | Dates use an English month table | low | the app is English-only in v1 | reject |
+| 17 | blind | Thumbnail encode runs even when the dialog is cancelled | low | one 512 px encode; harmless | reject |
+| 18 | blind | Implementation Notes empty while in-review | low | the fix edits this build's spec | reject |
 
 ## Design Notes
 

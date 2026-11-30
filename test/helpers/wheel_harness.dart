@@ -75,6 +75,7 @@ class RecordingHaptics implements WheelHaptics {
   int get slots => events.where((e) => e == 'slot').length;
   int get families => events.where((e) => e == 'family').length;
   int get settles => events.where((e) => e == 'settle').length;
+  int get picks => events.where((e) => e == 'pick').length;
 
   @override
   void slotTick() => events.add('slot');
@@ -84,4 +85,7 @@ class RecordingHaptics implements WheelHaptics {
 
   @override
   void settleTick() => events.add('settle');
+
+  @override
+  void pickTick() => events.add('pick');
 }

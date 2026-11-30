@@ -4,15 +4,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter/gestures.dart' show DragStartBehavior;
-import 'package:flutter/semantics.dart' show SemanticsService;
+import 'package:flutter/semantics.dart'
+    show CustomSemanticsAction, SemanticsService;
 import 'package:flutter/services.dart'
     show KeyDownEvent, KeyRepeatEvent, LogicalKeyboardKey;
 
 import '../../core/harmony/harmony_engine.dart' show HarmonyResult, HarmonyType;
+import '../../core/matching/matcher.dart';
 import '../../core/model/color_system.dart';
+import '../../core/model/swatch.dart';
 import '../../core/wheel/wheel_layout.dart';
 import '../../data/settings/settings_repository.dart';
 import '../pencils/collection_providers.dart';
+import '../pencils/pencil_tile.dart' show colorFromHex;
+import '../swatches/save_swatch_dialog.dart';
+import '../swatches/swatch_builders.dart';
 import 'harmony_overlay_painter.dart';
 import 'wheel_centre.dart';
 import 'wheel_controller.dart';
@@ -123,7 +129,118 @@ class _WheelView extends StatelessWidget {
             },
           ),
         ),
+        const WheelSaveBar(),
         const _LowChromaLine(),
+      ],
+    );
+  }
+}
+
+/// The screen-reader action that adds the selected pencil to the Picks tray.
+const addToPicksLabel = 'Add to picks';
+
+/// Under the wheel: "Save harmony" while a harmony is shown, and the Picks
+/// tray (removable chips and "Save as swatch") while it holds pencils.
+class WheelSaveBar extends ConsumerWidget {
+  const WheelSaveBar({super.key});
+
+  Future<void> _saveHarmony(
+    BuildContext context,
+    WidgetRef ref,
+    HarmonyResult result,
+  ) {
+    final palette = ref.read(activePaletteProvider).value ?? const [];
+    return saveSwatch(
+      context,
+      ref,
+      source: SwatchSource.harmony,
+      harmonyType: result.type,
+      defaultName: defaultSwatchName(
+        SwatchSource.harmony,
+        DateTime.now(),
+        harmonyType: result.type,
+      ),
+      entries: entriesFromHarmony(result, Matcher(palette)),
+    );
+  }
+
+  Future<void> _savePicks(
+    BuildContext context,
+    WidgetRef ref,
+    List<ColorItem> picks,
+  ) async {
+    final palette = ref.read(activePaletteProvider).value ?? const [];
+    final notifier = ref.read(wheelPicksProvider.notifier);
+    final id = await saveSwatch(
+      context,
+      ref,
+      source: SwatchSource.picks,
+      defaultName: defaultSwatchName(SwatchSource.picks, DateTime.now()),
+      entries: entriesFromPicks(picks, Matcher(palette)),
+    );
+    if (id != null) notifier.clear();
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final result = ref.watch(wheelHarmonyProvider);
+    final picks = ref.watch(wheelPicksProvider);
+    if (result == null && picks.isEmpty) return const SizedBox.shrink();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (result != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton.icon(
+                key: const ValueKey('harmony-save'),
+                onPressed: () => _saveHarmony(context, ref, result),
+                icon: const Icon(Icons.bookmark_add_outlined),
+                label: const Text('Save harmony'),
+              ),
+            ),
+          ),
+        if (picks.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    key: const ValueKey('picks-tray'),
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final (i, item) in picks.indexed) ...[
+                          if (i > 0) const SizedBox(width: 8),
+                          InputChip(
+                            key: ValueKey('pick-${item.code}'),
+                            avatar: CircleAvatar(
+                              backgroundColor: colorFromHex(item.hex),
+                            ),
+                            label: Text(item.code),
+                            tooltip: '${item.code} ${item.name}',
+                            deleteButtonTooltipMessage: 'Remove ${item.code}',
+                            onDeleted: () => ref
+                                .read(wheelPicksProvider.notifier)
+                                .remove(item.code),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.tonal(
+                  key: const ValueKey('picks-save'),
+                  onPressed: () => _savePicks(context, ref, picks),
+                  child: const Text('Save as swatch'),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -233,6 +350,30 @@ class _WheelInteractionState extends ConsumerState<WheelInteraction>
     _announce(dot.slot.item);
   }
 
+  void _onLongPress(LongPressStartDetails details) {
+    final dot = _geometry.hitTest(
+      details.localPosition,
+      ref.read(wheelRotationProvider),
+    );
+    if (dot != null) _addPick(dot.slot.item);
+  }
+
+  /// Adds [item] to the Picks tray, with a tick and an announcement; a
+  /// pencil already in the tray is not added twice.
+  void _addPick(ColorItem item) {
+    if (!ref.read(wheelPicksProvider.notifier).add(item)) return;
+    final haptics =
+        ref.read(hapticsEnabledProvider).value ??
+        SettingsRepository.defaultHapticsEnabled;
+    if (haptics) ref.read(wheelHapticsProvider).pickTick();
+    if (!mounted) return;
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      'Added ${wheelAnnouncement(item)} to picks',
+      Directionality.of(context),
+    );
+  }
+
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
@@ -277,6 +418,12 @@ class _WheelInteractionState extends ConsumerState<WheelInteraction>
       decreasedValue: canTurn ? valueAt(-1) : null,
       onIncrease: canTurn ? _spin.next : null,
       onDecrease: canTurn ? _spin.previous : null,
+      customSemanticsActions: selection == null
+          ? null
+          : {
+              const CustomSemanticsAction(label: addToPicksLabel): () =>
+                  _addPick(selection.item),
+            },
       child: Focus(
         focusNode: _focus,
         onKeyEvent: _onKey,
@@ -311,6 +458,7 @@ class _WheelInteractionState extends ConsumerState<WheelInteraction>
                     _spin.dragEnd(d.velocity.pixelsPerSecond, _geometry),
                 onPanCancel: _spin.touchCancel,
                 onTapUp: _onTapUp,
+                onLongPressStart: _onLongPress,
                 child: widget.child,
               ),
             ),

@@ -287,3 +287,34 @@ final wheelHarmonyProvider = Provider<HarmonyResult?>((ref) {
     model: model,
   );
 });
+
+/// The Picks tray: pencils long-pressed on the wheel, in pick order. Kept
+/// in memory only, and emptied when the active system changes (its codes
+/// belong to the old system).
+final wheelPicksProvider =
+    NotifierProvider<WheelPicksNotifier, List<ColorItem>>(
+      WheelPicksNotifier.new,
+    );
+
+class WheelPicksNotifier extends Notifier<List<ColorItem>> {
+  @override
+  List<ColorItem> build() {
+    ref.watch(activeSystemIdProvider.select((v) => v.value));
+    return const [];
+  }
+
+  /// Adds [item] at the end; returns false (and changes nothing) when a
+  /// pencil with its code is already in the tray.
+  bool add(ColorItem item) {
+    if (state.any((i) => i.code == item.code)) return false;
+    state = List.unmodifiable([...state, item]);
+    return true;
+  }
+
+  void remove(String code) => state = List.unmodifiable([
+    for (final i in state)
+      if (i.code != code) i,
+  ]);
+
+  void clear() => state = const [];
+}

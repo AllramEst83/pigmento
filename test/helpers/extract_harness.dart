@@ -128,7 +128,11 @@ class ExtractFakes {
   Future<ExtractionResult> Function(NormalizedImage, ExtractionRequest)?
   extraction;
 
+  /// More overrides (e.g. the swatch thumbnail directory).
+  List<Override> extra = [];
+
   List<Override> overrides(AppDatabase db) => [
+    ...extra,
     if (extraction case final run?)
       extractionRunnerProvider.overrideWithValue(run),
     ...collectionOverrides(db, testSystems()),

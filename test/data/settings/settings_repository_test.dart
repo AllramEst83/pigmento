@@ -35,9 +35,9 @@ const _v1Schema = [
 ];
 
 void main() {
-  test('schema version is 3', () async {
+  test('schema version is 4', () async {
     final db = memoryDatabase();
-    expect(db.schemaVersion, 3);
+    expect(db.schemaVersion, 4);
     await db.close();
   });
 
@@ -157,7 +157,7 @@ void main() {
       await db.close();
     });
 
-    test('v2 database migrates to v3 with haptics on; settings kept', () async {
+    test('v2 database migrates to v4 with haptics on; settings kept', () async {
       final v2 = NativeDatabase(
         file,
         setup: (raw) {
@@ -186,11 +186,11 @@ void main() {
       expect(await collections.activeSystemId(), supracolorId);
       expect((await collections.collection(supracolorId))!.baseSetId, 'box-40');
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.data.values.single, 3);
+      expect(version.data.values.single, 4);
       await db.close();
     });
 
-    test('v1 database migrates to v3 with RYB; collection untouched', () async {
+    test('v1 database migrates to v4 with RYB; collection untouched', () async {
       final v1 = NativeDatabase(
         file,
         setup: (raw) {
@@ -226,7 +226,7 @@ void main() {
       expect(collection.removed, ['001']);
       expect(collection.added, isEmpty);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.data.values.single, 3);
+      expect(version.data.values.single, 4);
       expect(await SettingsRepository(db).hapticsEnabled(), isTrue);
       await db.close();
     });

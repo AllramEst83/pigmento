@@ -2,7 +2,8 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/harmony/harmony_engine.dart' show WheelModel;
+import '../../core/harmony/harmony_engine.dart' show HarmonyType, WheelModel;
+import '../../core/model/swatch.dart' show SwatchSource;
 
 part 'app_database.g.dart';
 
@@ -68,8 +69,51 @@ class ColorOverrides extends Table {
   Set<Column<Object>> get primaryKey => {systemId, code};
 }
 
+/// A saved swatch. Added in v4. Only user actions on swatches write here;
+/// collection changes never do.
+@DataClassName('SwatchRow')
+class Swatches extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  TextColumn get systemId => text()();
+  TextColumn get source => textEnum<SwatchSource>()();
+  TextColumn get harmonyType => textEnum<HarmonyType>().nullable()();
+
+  /// File name of the swatch's thumbnail in the swatches folder, or null.
+  TextColumn get thumbnail => text().nullable()();
+}
+
+/// The ordered entries of a swatch. Added in v4.
+@DataClassName('SwatchEntryRow')
+class SwatchEntries extends Table {
+  IntColumn get swatchId => integer()();
+
+  /// 0-based position in the swatch.
+  IntColumn get position => integer()();
+  TextColumn get code => text()();
+  TextColumn get name => text()();
+  TextColumn get hex => text()();
+  TextColumn get originalHex => text().nullable()();
+  TextColumn get note => text().nullable()();
+
+  /// The top-3 candidates as a JSON list.
+  TextColumn get candidates => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {swatchId, position};
+}
+
 @DriftDatabase(
-  tables: [AppSettings, Collections, CollectionChanges, ColorOverrides],
+  tables: [
+    AppSettings,
+    Collections,
+    CollectionChanges,
+    ColorOverrides,
+    Swatches,
+    SwatchEntries,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
@@ -78,7 +122,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'pigmento'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -88,6 +132,10 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 3) {
         await m.addColumn(appSettings, appSettings.hapticsEnabled);
+      }
+      if (from < 4) {
+        await m.createTable(swatches);
+        await m.createTable(swatchEntries);
       }
     },
   );

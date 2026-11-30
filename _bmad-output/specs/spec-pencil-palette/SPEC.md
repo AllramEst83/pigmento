@@ -1,5 +1,7 @@
 ---
 id: SPEC-pencil-palette
+status: done
+completed: '2026-11-30'
 companions:
   - color-system-model.md
   - photo-extraction.md

@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/nav_badges.dart';
 import '../app/routes.dart';
+import '../core/harmony/harmony_engine.dart' show WheelModel;
+import '../data/settings/settings_repository.dart';
 import 'breakpoints.dart';
 import 'tokens/glyphs.dart';
 import 'tokens/pigmento_tokens.dart';
@@ -147,6 +149,7 @@ class _AdaptiveScaffoldState extends ConsumerState<AdaptiveScaffold> {
             tooltip: 'Shopping list',
             onPressed: () => context.go(AppRoutes.shopping),
           ),
+        if (selectedIndex == 0) const _ModelBadge(),
         IconButton(
           icon: const Icon(Icons.help_outline),
           tooltip: 'Help',
@@ -237,6 +240,48 @@ class _AdaptiveScaffoldState extends ConsumerState<AdaptiveScaffold> {
           const VerticalDivider(width: 1, thickness: 1),
           Expanded(child: body),
         ],
+      ),
+    );
+  }
+}
+
+/// "Model RYB" / "Model OKLCH" in the Wheel's app bar; opens Settings.
+class _ModelBadge extends ConsumerWidget {
+  const _ModelBadge();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final model =
+        ref.watch(wheelModelProvider).value ??
+        SettingsRepository.defaultWheelModel;
+    final name = switch (model) {
+      WheelModel.ryb => 'RYB',
+      WheelModel.oklch => 'OKLCH',
+    };
+    final scheme = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: 'Wheel model',
+      child: InkWell(
+        key: const ValueKey('wheel-model-badge'),
+        borderRadius: BorderRadius.circular(Radii.md),
+        onTap: () => context.push(AppRoutes.settings),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Sizes.touch),
+          child: Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                border: Border.all(color: scheme.outline),
+                borderRadius: BorderRadius.circular(Radii.sm),
+              ),
+              child: Text(
+                'Model $name',
+                semanticsLabel: 'Wheel model $name',
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

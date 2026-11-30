@@ -17,7 +17,8 @@ abstract interface class WheelHaptics {
 }
 
 /// Plays the ticks through the platform: [HapticFeedback.selectionClick] for
-/// a slot, [HapticFeedback.lightImpact] for a family change and a settle.
+/// a slot, [HapticFeedback.mediumImpact] for a family crossing (so it feels
+/// different from a settle), [HapticFeedback.lightImpact] for a settle.
 class PlatformWheelHaptics implements WheelHaptics {
   const PlatformWheelHaptics();
 
@@ -25,7 +26,7 @@ class PlatformWheelHaptics implements WheelHaptics {
   void slotTick() => HapticFeedback.selectionClick();
 
   @override
-  void familyTick() => HapticFeedback.lightImpact();
+  void familyTick() => HapticFeedback.mediumImpact();
 
   @override
   void settleTick() => HapticFeedback.lightImpact();

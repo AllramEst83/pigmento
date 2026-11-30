@@ -46,9 +46,13 @@ class OverlayPlan {
     required this.centre,
     required this.shape,
     required this.points,
+    this.startRadius = 0,
   });
 
   final Offset centre;
+
+  /// Spokes start at the readout's edge, not the centre.
+  final double startRadius;
   final OverlayShape shape;
 
   /// The base first, then the harmony slots in table order. Slots whose
@@ -70,15 +74,19 @@ OverlayShape overlayShapeOf(HarmonyType type) => switch (type) {
 /// Plans the overlay of [result] on [layout] at [size]. Points are found by
 /// code: [baseCode] (the selection), then each slot's pencil, looked up on
 /// the outer ring and then among the neutrals.
+///
+/// The overlay is drawn in the rotating frame; neutrals never rotate, so
+/// they are placed by [rotation] onto their static arcs.
 OverlayPlan planOverlay(
   HarmonyResult result,
   String baseCode,
   WheelLayout layout,
-  Size size,
-) {
+  Size size, {
+  double rotation = 0,
+}) {
   final geometry = WheelGeometry(layout, size);
   final points = <OverlayPoint>[];
-  final base = geometry.dotOf(baseCode);
+  final base = geometry.dotOf(baseCode, rotation: rotation);
   if (base != null) {
     points.add(
       OverlayPoint(
@@ -93,7 +101,7 @@ OverlayPlan planOverlay(
   for (final slot in result.slots) {
     final code = slot.candidate?.item.code;
     if (code == null) continue;
-    final dot = geometry.dotOf(code);
+    final dot = geometry.dotOf(code, rotation: rotation);
     if (dot == null) continue;
     points.add(
       OverlayPoint(
@@ -107,9 +115,49 @@ OverlayPlan planOverlay(
   }
   return OverlayPlan(
     centre: geometry.centre,
+    startRadius: readoutRadius * geometry.radius,
     shape: overlayShapeOf(result.type),
     points: List.unmodifiable(points),
   );
+}
+
+/// Colours the overlay draws with, from the theme tokens.
+@immutable
+class OverlayStyle {
+  const OverlayStyle({
+    required this.stroke,
+    required this.fill,
+    required this.ring,
+    required this.baseRing,
+    required this.noClose,
+  });
+
+  /// `overlay-stroke`: lines and polygon edges.
+  final Color stroke;
+
+  /// `overlay-fill`: polygon fill.
+  final Color fill;
+
+  /// `on-surface`: slot rings.
+  final Color ring;
+
+  /// `wheel-pointer`: the base ring.
+  final Color baseRing;
+
+  /// `grade-far`: "no close pencil" rings and crosses.
+  final Color noClose;
+
+  @override
+  bool operator ==(Object other) =>
+      other is OverlayStyle &&
+      other.stroke == stroke &&
+      other.fill == fill &&
+      other.ring == ring &&
+      other.baseRing == baseRing &&
+      other.noClose == noClose;
+
+  @override
+  int get hashCode => Object.hash(stroke, fill, ring, baseRing, noClose);
 }
 
 /// Draws a harmony over the unrotated wheel; it sits inside the rotating
@@ -119,13 +167,18 @@ class HarmonyOverlayPainter extends CustomPainter {
     required this.result,
     required this.baseCode,
     required this.layout,
-    required this.color,
+    required this.style,
+    this.rotation = 0,
   });
 
   final HarmonyResult result;
   final String baseCode;
   final WheelLayout layout;
-  final Color color;
+  final OverlayStyle style;
+
+  /// The rotation the overlay is shown at; places neutrals on their static
+  /// arcs. The overlay is hidden while the wheel moves.
+  final double rotation;
 
   /// How many times [paint] ran. Exposed for tests.
   @visibleForTesting
@@ -138,23 +191,43 @@ class HarmonyOverlayPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     paintCount++;
-    final plan = planOverlay(result, baseCode, layout, size);
+    final plan = planOverlay(
+      result,
+      baseCode,
+      layout,
+      size,
+      rotation: rotation,
+    );
     lastPlan = plan;
     final points = plan.points;
     if (points.isEmpty) return;
 
     final line = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
+      ..strokeWidth = 1.5
       ..strokeCap = StrokeCap.round
-      ..color = color.withValues(alpha: 0.85);
+      ..color = style.stroke;
 
     switch (plan.shape) {
       case OverlayShape.spokes:
         for (final p in points) {
-          _line(canvas, plan.centre, p.centre, line, dashed: p.noClosePencil);
+          final v = p.centre - plan.centre;
+          final len = v.distance;
+          final from = len == 0
+              ? plan.centre
+              : plan.centre + v / len * math.min(plan.startRadius, len);
+          _line(canvas, from, p.centre, line, dashed: true);
         }
       case OverlayShape.polygon:
+        if (points.length >= 3) {
+          final path = Path()
+            ..moveTo(points.first.centre.dx, points.first.centre.dy);
+          for (final p in points.skip(1)) {
+            path.lineTo(p.centre.dx, p.centre.dy);
+          }
+          path.close();
+          canvas.drawPath(path, Paint()..color = style.fill);
+        }
         if (points.length >= 2) {
           for (var i = 0; i < points.length; i++) {
             final a = points[i];
@@ -179,35 +252,21 @@ class HarmonyOverlayPainter extends CustomPainter {
   }
 
   void _ring(Canvas canvas, OverlayPoint p) {
-    final radius = p.diameter / 2 + (p.isBase ? 4 : 3);
-    final outline = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 4
-      ..color = const Color(0xFF000000);
+    final radius = p.diameter / 2 + (p.isBase ? 5 : 4);
     final ring = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..color = const Color(0xFFFFFFFF);
+      ..strokeWidth = 1.6
+      ..color = p.noClosePencil
+          ? style.noClose
+          : (p.isBase ? style.baseRing : style.ring);
     if (p.noClosePencil) {
-      _dashedCircle(canvas, p.centre, radius, outline);
       _dashedCircle(canvas, p.centre, radius, ring);
-      // "No close pencil": a cross beside the dot.
+      // "No close pencil": a cross beside the pencil.
       final c = p.centre + Offset(radius, -radius);
-      const k = 4.0;
-      for (final paint in [outline, ring]) {
-        canvas.drawLine(
-          c + const Offset(-k, -k),
-          c + const Offset(k, k),
-          paint,
-        );
-        canvas.drawLine(
-          c + const Offset(-k, k),
-          c + const Offset(k, -k),
-          paint,
-        );
-      }
+      const k = 3.5;
+      canvas.drawLine(c + const Offset(-k, -k), c + const Offset(k, k), ring);
+      canvas.drawLine(c + const Offset(-k, k), c + const Offset(k, -k), ring);
     } else {
-      canvas.drawCircle(p.centre, radius, outline);
       canvas.drawCircle(p.centre, radius, ring);
     }
   }
@@ -247,12 +306,13 @@ class HarmonyOverlayPainter extends CustomPainter {
     }
   }
 
-  /// Repaints only when the harmony (or what it is drawn on) changes;
-  /// rotation never reaches this painter.
+  /// Repaints only when the harmony, what it is drawn on, or the rotation
+  /// it was shown at changes.
   @override
   bool shouldRepaint(HarmonyOverlayPainter oldDelegate) =>
       !identical(oldDelegate.result, result) ||
       oldDelegate.baseCode != baseCode ||
       !identical(oldDelegate.layout, layout) ||
-      oldDelegate.color != color;
+      oldDelegate.style != style ||
+      oldDelegate.rotation != rotation;
 }

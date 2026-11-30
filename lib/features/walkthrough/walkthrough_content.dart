@@ -74,6 +74,11 @@ const List<WalkthroughSection> walkthroughSections = [
             'its start.',
       ),
       WalkthroughItem(
+        'Wheel model',
+        'On the Wheel, the Model RYB or Model OKLCH badge shows which colour '
+            'wheel is in use; tap it to change it in Settings.',
+      ),
+      WalkthroughItem(
         'Help',
         'The question-mark button opens this walkthrough at the screen you '
             'are on.',
@@ -91,7 +96,8 @@ const List<WalkthroughSection> walkthroughSections = [
     intro:
         'Your pencils on a colour wheel. The pencil under the pointer at the '
         'top is selected and shown in the centre with its code, name, hex '
-        'and lightness (L*). Neutrals sit in the inner disc.',
+        'and lightness (L*). Greys and browns sit on a fixed inner ring of '
+        'arcs, dark to light; they have no hue, so they do not turn.',
     items: [
       WalkthroughItem(
         'Spin the wheel',
@@ -101,8 +107,8 @@ const List<WalkthroughSection> walkthroughSections = [
       ),
       WalkthroughItem(
         'Tap a pencil',
-        'Turns that pencil to the pointer. Tapping a neutral in the inner '
-            'disc selects it.',
+        'Turns that pencil to the pointer. Tapping a neutral on the inner '
+            'ring selects it.',
       ),
       WalkthroughItem(
         'Press and hold a pencil',
@@ -111,7 +117,8 @@ const List<WalkthroughSection> walkthroughSections = [
       WalkthroughItem(
         'Previous pencil / Next pencil',
         'The arrow buttons beside the wheel step one pencil at a time. On a '
-            'keyboard, the arrow keys do the same.',
+            'keyboard, the arrow keys do the same, Page Up and Page Down jump '
+            'by hue family and Home goes to the lowest pen number.',
       ),
       WalkthroughItem(
         'Hue family, Warm/cool, By box, Pen order, Owned/missing',
@@ -125,6 +132,19 @@ const List<WalkthroughSection> walkthroughSections = [
         'Harmonies. The shape drawn on the wheel turns with the selected '
             'pencil and lands on the owned pencils closest to each harmony '
             'colour. None hides it.',
+      ),
+      WalkthroughItem(
+        'Spread and Steps',
+        'Sliders under the harmonies: Spread sets how far Analogous reaches '
+            'each side (15–45°); Steps sets how many Mono shades (3–5).',
+      ),
+      WalkthroughItem(
+        'Harmony cards',
+        'Under the wheel, one card per harmony colour: its role (BASE, '
+            '+180°…), the pencil and how far it is from the ideal colour. '
+            '"No close pencil" means none of yours is near. Tap a card to '
+            'turn that pencil to the pointer; press and hold to add it to '
+            'the picks.',
       ),
       WalkthroughItem(
         'Hue rings / Value rings',

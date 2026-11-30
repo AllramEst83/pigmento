@@ -1,6 +1,6 @@
 # Stack and conventions
 
-Flutter (Dart), one codebase for phone and tablet. Node is available for tooling scripts only.
+Flutter (Dart), Android only (phone, tablet, foldable). Application id `se.codedbykay.pigmento`. Node is available for tooling scripts only.
 
 | Need | Package |
 | --- | --- |
@@ -40,5 +40,5 @@ test/
 ## Testing
 
 - Unit tests for the colour maths, checked against the published CIEDE2000 test pairs.
-- Deterministic extraction tests on fixture photos.
+- Deterministic extraction tests on fixture photos committed in `test/fixtures/`.
 - Golden tests for the wheel and the export card at phone and tablet sizes.

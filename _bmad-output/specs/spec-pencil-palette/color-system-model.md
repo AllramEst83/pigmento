@@ -22,4 +22,5 @@ Source entry shape (current file; the bundled asset must add system metadata and
 - When an override exists, it supersedes the chart hex everywhere.
 - Onboarding asks for system and box once. Settings can change them. "Show all 120" reveals missing pencils.
 - Pen-number order follows Caran d'Ache's own colour ordering.
-- The source chart is from 2008. Verify it against current boxes before release.
+- The source chart is from 2008. Current box sizes (12/18/30/40/80/120) were confirmed on carandache.com. Before release, verify per-box membership against the user's 80 box. Fixes are data-only.
+- v1 tests include a synthetic fixture system with a different code format and box sizes, to prove nothing assumes Supracolor. Faber-Castell Polychromos is the first real addition after v1.

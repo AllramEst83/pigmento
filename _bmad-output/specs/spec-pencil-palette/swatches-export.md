@@ -5,6 +5,7 @@
 - Name, created date, colour system, optional source-photo thumbnail, harmony type if any.
 - Ordered entries: pen code, name, hex, optional original photo colour, optional note (e.g. "for shadows").
 - Edits: drag to reorder, swap from the top 3 candidates, delete, duplicate.
+- A swatch is a snapshot. Collection changes never alter it. Entries whose pencil is no longer owned are flagged. "Re-match to my pencils" re-runs matching from the stored photo colours (or entry hex) and can be undone.
 
 ## Export formats
 
@@ -23,3 +24,4 @@
 - Text colour flips dark or light based on swatch lightness.
 - Footer: "Caran d'Ache Supracolor Soft, colours approximate" (use the system's name for other systems).
 - Share via the system share sheet and save to the gallery.
+- Every export is free of EXIF data. Source photos stay in app-private storage.

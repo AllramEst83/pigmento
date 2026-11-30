@@ -1,0 +1,146 @@
+{
+  "id": "synthetic-test",
+  "brand": "Testworks",
+  "name": "Synthetic Test Range",
+  "medium": "test medium",
+  "version": "fixture-1",
+  "attribution": "Synthetic data for tests only.",
+  "items": [
+    {
+      "code": "S-01",
+      "name": "Snow",
+      "hex": "#FAFAF7",
+      "tags": []
+    },
+    {
+      "code": "S-02",
+      "name": "Ash",
+      "hex": "#C8C8C0",
+      "tags": []
+    },
+    {
+      "code": "S-03",
+      "name": "Slate",
+      "hex": "#6A7380",
+      "tags": []
+    },
+    {
+      "code": "S-04",
+      "name": "Ink",
+      "hex": "#1B1F2A",
+      "tags": []
+    },
+    {
+      "code": "S-05",
+      "name": "Lemon",
+      "hex": "#F7E04B",
+      "tags": [
+        "synthetic"
+      ],
+      "lightfastness": "LFI"
+    },
+    {
+      "code": "S-06",
+      "name": "Amber",
+      "hex": "#F2A33A",
+      "tags": []
+    },
+    {
+      "code": "S-07",
+      "name": "Rust",
+      "hex": "#B5502A",
+      "tags": []
+    },
+    {
+      "code": "S-08",
+      "name": "Brick",
+      "hex": "#8E2F25",
+      "tags": []
+    },
+    {
+      "code": "S-09",
+      "name": "Rose",
+      "hex": "#E58FA6",
+      "tags": []
+    },
+    {
+      "code": "S-10",
+      "name": "Plum",
+      "hex": "#6E2F5C",
+      "tags": [
+        "synthetic"
+      ],
+      "lightfastness": "LFI"
+    },
+    {
+      "code": "S-11",
+      "name": "Violet",
+      "hex": "#7A5BC4",
+      "tags": []
+    },
+    {
+      "code": "S-12",
+      "name": "Navy",
+      "hex": "#1F3A7A",
+      "tags": []
+    },
+    {
+      "code": "S-13",
+      "name": "Sky",
+      "hex": "#7DB7E8",
+      "tags": []
+    },
+    {
+      "code": "S-14",
+      "name": "Moss",
+      "hex": "#7C8F3A",
+      "tags": []
+    },
+    {
+      "code": "S-15",
+      "name": "Pine",
+      "hex": "#1E5A3C",
+      "tags": [
+        "synthetic"
+      ],
+      "lightfastness": "LFI"
+    }
+  ],
+  "sets": [
+    {
+      "id": "tin-6",
+      "label": "Tin of 6",
+      "size": 6,
+      "codes": [
+        "S-01",
+        "S-04",
+        "S-05",
+        "S-07",
+        "S-12",
+        "S-15"
+      ]
+    },
+    {
+      "id": "tin-15",
+      "label": "Tin of 15",
+      "size": 15,
+      "codes": [
+        "S-01",
+        "S-02",
+        "S-03",
+        "S-04",
+        "S-05",
+        "S-06",
+        "S-07",
+        "S-08",
+        "S-09",
+        "S-10",
+        "S-11",
+        "S-12",
+        "S-13",
+        "S-14",
+        "S-15"
+      ]
+    }
+  ]
+}

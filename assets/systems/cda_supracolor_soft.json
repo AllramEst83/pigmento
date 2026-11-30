@@ -1,0 +1,1074 @@
+{
+  "id": "cda-supracolor-soft",
+  "brand": "Caran d'Ache",
+  "name": "Supracolor Soft",
+  "medium": "watercolour pencil",
+  "version": "2008-chart",
+  "attribution": "Colour names, pen numbers and box contents from the Caran d'Ache Supracolor Soft colour chart (2008). Hex values are approximations of the printed chart.",
+  "items": [
+    {
+      "code": "001",
+      "name": "White",
+      "hex": "#FFFFFF",
+      "tags": []
+    },
+    {
+      "code": "002",
+      "name": "Silver grey",
+      "hex": "#D2E1E7",
+      "tags": []
+    },
+    {
+      "code": "003",
+      "name": "Light grey",
+      "hex": "#AAB6BB",
+      "tags": []
+    },
+    {
+      "code": "004",
+      "name": "Steel grey",
+      "hex": "#94BECF",
+      "tags": []
+    },
+    {
+      "code": "005",
+      "name": "Grey",
+      "hex": "#4A6878",
+      "tags": []
+    },
+    {
+      "code": "006",
+      "name": "Mouse grey",
+      "hex": "#3A728C",
+      "tags": []
+    },
+    {
+      "code": "007",
+      "name": "Dark grey",
+      "hex": "#315F77",
+      "tags": []
+    },
+    {
+      "code": "008",
+      "name": "Greyish black",
+      "hex": "#18374D",
+      "tags": []
+    },
+    {
+      "code": "009",
+      "name": "Black",
+      "hex": "#231F20",
+      "tags": []
+    },
+    {
+      "code": "010",
+      "name": "Yellow",
+      "hex": "#FBC81E",
+      "tags": []
+    },
+    {
+      "code": "011",
+      "name": "Pale yellow",
+      "hex": "#E6F183",
+      "tags": []
+    },
+    {
+      "code": "015",
+      "name": "Olive yellow",
+      "hex": "#BFC317",
+      "tags": []
+    },
+    {
+      "code": "016",
+      "name": "Khaki green",
+      "hex": "#83AB29",
+      "tags": []
+    },
+    {
+      "code": "018",
+      "name": "Olive grey",
+      "hex": "#5D7635",
+      "tags": []
+    },
+    {
+      "code": "019",
+      "name": "Olive black",
+      "hex": "#3A583C",
+      "tags": []
+    },
+    {
+      "code": "020",
+      "name": "Golden yellow",
+      "hex": "#F89C35",
+      "tags": []
+    },
+    {
+      "code": "021",
+      "name": "Naples yellow",
+      "hex": "#FDE4C4",
+      "tags": []
+    },
+    {
+      "code": "025",
+      "name": "Green ochre",
+      "hex": "#B4921F",
+      "tags": []
+    },
+    {
+      "code": "030",
+      "name": "Orange",
+      "hex": "#F47216",
+      "tags": []
+    },
+    {
+      "code": "031",
+      "name": "Orangish yellow",
+      "hex": "#FAB24A",
+      "tags": []
+    },
+    {
+      "code": "032",
+      "name": "Light ochre",
+      "hex": "#E2AD3A",
+      "tags": []
+    },
+    {
+      "code": "033",
+      "name": "Golden ochre",
+      "hex": "#CBBE53",
+      "tags": []
+    },
+    {
+      "code": "035",
+      "name": "Ochre",
+      "hex": "#B3A556",
+      "tags": []
+    },
+    {
+      "code": "037",
+      "name": "Brown ochre",
+      "hex": "#8A6948",
+      "tags": []
+    },
+    {
+      "code": "039",
+      "name": "Olive brown",
+      "hex": "#72784E",
+      "tags": []
+    },
+    {
+      "code": "040",
+      "name": "Reddish orange",
+      "hex": "#F46F36",
+      "tags": []
+    },
+    {
+      "code": "041",
+      "name": "Apricot",
+      "hex": "#F89B5C",
+      "tags": []
+    },
+    {
+      "code": "043",
+      "name": "Brownish orange",
+      "hex": "#9E7B65",
+      "tags": []
+    },
+    {
+      "code": "045",
+      "name": "Vandycke brown",
+      "hex": "#817463",
+      "tags": []
+    },
+    {
+      "code": "047",
+      "name": "Bistre",
+      "hex": "#623B3E",
+      "tags": []
+    },
+    {
+      "code": "049",
+      "name": "Raw umber",
+      "hex": "#46361D",
+      "tags": []
+    },
+    {
+      "code": "050",
+      "name": "Flame red",
+      "hex": "#F25B28",
+      "tags": []
+    },
+    {
+      "code": "051",
+      "name": "Salmon",
+      "hex": "#F68375",
+      "tags": []
+    },
+    {
+      "code": "053",
+      "name": "Hazel",
+      "hex": "#DF6F2A",
+      "tags": []
+    },
+    {
+      "code": "055",
+      "name": "Cinnamon",
+      "hex": "#8B5846",
+      "tags": []
+    },
+    {
+      "code": "057",
+      "name": "Chestnut",
+      "hex": "#8A6A3A",
+      "tags": []
+    },
+    {
+      "code": "059",
+      "name": "Brown",
+      "hex": "#664A3F",
+      "tags": []
+    },
+    {
+      "code": "060",
+      "name": "Vermilion",
+      "hex": "#F1452A",
+      "tags": []
+    },
+    {
+      "code": "062",
+      "name": "Venetian red",
+      "hex": "#DF6E3A",
+      "tags": []
+    },
+    {
+      "code": "063",
+      "name": "English red",
+      "hex": "#C9593D",
+      "tags": []
+    },
+    {
+      "code": "065",
+      "name": "Russet",
+      "hex": "#A3382B",
+      "tags": []
+    },
+    {
+      "code": "067",
+      "name": "Mahogany",
+      "hex": "#A14642",
+      "tags": []
+    },
+    {
+      "code": "069",
+      "name": "Burnt Siena",
+      "hex": "#B8593C",
+      "tags": []
+    },
+    {
+      "code": "070",
+      "name": "Scarlet",
+      "hex": "#DB1F26",
+      "tags": []
+    },
+    {
+      "code": "071",
+      "name": "Salmon pink",
+      "hex": "#F68290",
+      "tags": []
+    },
+    {
+      "code": "075",
+      "name": "Indian red",
+      "hex": "#D91433",
+      "tags": []
+    },
+    {
+      "code": "080",
+      "name": "Carmine",
+      "hex": "#C41425",
+      "tags": []
+    },
+    {
+      "code": "081",
+      "name": "Pink",
+      "hex": "#F25182",
+      "tags": []
+    },
+    {
+      "code": "082",
+      "name": "Rose pink",
+      "hex": "#F25091",
+      "tags": []
+    },
+    {
+      "code": "085",
+      "name": "Bordeaux red",
+      "hex": "#940735",
+      "tags": []
+    },
+    {
+      "code": "089",
+      "name": "Dark carmine",
+      "hex": "#743754",
+      "tags": []
+    },
+    {
+      "code": "090",
+      "name": "Purple",
+      "hex": "#B30F8E",
+      "tags": []
+    },
+    {
+      "code": "091",
+      "name": "Light purple",
+      "hex": "#D90782",
+      "tags": []
+    },
+    {
+      "code": "099",
+      "name": "Aubergine",
+      "hex": "#623672",
+      "tags": []
+    },
+    {
+      "code": "100",
+      "name": "Purple violet",
+      "hex": "#651A64",
+      "tags": []
+    },
+    {
+      "code": "110",
+      "name": "Lilac",
+      "hex": "#422E7F",
+      "tags": []
+    },
+    {
+      "code": "111",
+      "name": "Mauve",
+      "hex": "#7452AE",
+      "tags": []
+    },
+    {
+      "code": "120",
+      "name": "Violet",
+      "hex": "#281A58",
+      "tags": []
+    },
+    {
+      "code": "130",
+      "name": "Royal blue",
+      "hex": "#25378C",
+      "tags": []
+    },
+    {
+      "code": "131",
+      "name": "Periwinkle blue",
+      "hex": "#5F53AE",
+      "tags": []
+    },
+    {
+      "code": "139",
+      "name": "Indigo blue",
+      "hex": "#162C53",
+      "tags": []
+    },
+    {
+      "code": "140",
+      "name": "Ultramarine",
+      "hex": "#1959A6",
+      "tags": []
+    },
+    {
+      "code": "141",
+      "name": "Sky blue",
+      "hex": "#219ADE",
+      "tags": []
+    },
+    {
+      "code": "145",
+      "name": "Bluish grey",
+      "hex": "#255C9E",
+      "tags": []
+    },
+    {
+      "code": "149",
+      "name": "Night blue",
+      "hex": "#0D254D",
+      "tags": []
+    },
+    {
+      "code": "150",
+      "name": "Sapphire blue",
+      "hex": "#1565AF",
+      "tags": []
+    },
+    {
+      "code": "151",
+      "name": "Pastel blue",
+      "hex": "#3A9FCF",
+      "tags": []
+    },
+    {
+      "code": "155",
+      "name": "Blue jeans",
+      "hex": "#2493CA",
+      "tags": []
+    },
+    {
+      "code": "159",
+      "name": "Prussian blue",
+      "hex": "#0F2D4C",
+      "tags": []
+    },
+    {
+      "code": "160",
+      "name": "Cobalt blue",
+      "hex": "#0E87B8",
+      "tags": []
+    },
+    {
+      "code": "161",
+      "name": "Light blue",
+      "hex": "#36AED8",
+      "tags": []
+    },
+    {
+      "code": "169",
+      "name": "Marine blue",
+      "hex": "#134785",
+      "tags": []
+    },
+    {
+      "code": "170",
+      "name": "Azurite blue",
+      "hex": "#05A0D7",
+      "tags": []
+    },
+    {
+      "code": "171",
+      "name": "Turquoise blue",
+      "hex": "#33BCCF",
+      "tags": []
+    },
+    {
+      "code": "180",
+      "name": "Malachite green",
+      "hex": "#0F87AA",
+      "tags": []
+    },
+    {
+      "code": "181",
+      "name": "Light malachite green",
+      "hex": "#66CBBA",
+      "tags": []
+    },
+    {
+      "code": "190",
+      "name": "Greenish blue",
+      "hex": "#059D8A",
+      "tags": []
+    },
+    {
+      "code": "191",
+      "name": "Turquoise green",
+      "hex": "#4DC3BB",
+      "tags": []
+    },
+    {
+      "code": "195",
+      "name": "Opaline green",
+      "hex": "#059FB8",
+      "tags": []
+    },
+    {
+      "code": "200",
+      "name": "Bluish green",
+      "hex": "#167947",
+      "tags": []
+    },
+    {
+      "code": "201",
+      "name": "Veronese green",
+      "hex": "#1AAF6A",
+      "tags": []
+    },
+    {
+      "code": "210",
+      "name": "Emerald green",
+      "hex": "#3B9B3E",
+      "tags": []
+    },
+    {
+      "code": "211",
+      "name": "Jade green",
+      "hex": "#66C993",
+      "tags": []
+    },
+    {
+      "code": "215",
+      "name": "Greyish green",
+      "hex": "#1AB07B",
+      "tags": []
+    },
+    {
+      "code": "220",
+      "name": "Grass green",
+      "hex": "#1AAE59",
+      "tags": []
+    },
+    {
+      "code": "221",
+      "name": "Light green",
+      "hex": "#CCE657",
+      "tags": []
+    },
+    {
+      "code": "225",
+      "name": "Moss green",
+      "hex": "#569236",
+      "tags": []
+    },
+    {
+      "code": "229",
+      "name": "Dark green",
+      "hex": "#4B6639",
+      "tags": []
+    },
+    {
+      "code": "230",
+      "name": "Yellow green",
+      "hex": "#8CD024",
+      "tags": []
+    },
+    {
+      "code": "231",
+      "name": "Lime green",
+      "hex": "#CCE53F",
+      "tags": []
+    },
+    {
+      "code": "239",
+      "name": "Spruce green",
+      "hex": "#0B904B",
+      "tags": []
+    },
+    {
+      "code": "240",
+      "name": "Lemon yellow",
+      "hex": "#F2EF1D",
+      "tags": []
+    },
+    {
+      "code": "241",
+      "name": "Light lemon yellow",
+      "hex": "#F2F7B3",
+      "tags": []
+    },
+    {
+      "code": "245",
+      "name": "Light olive",
+      "hex": "#E4D60B",
+      "tags": []
+    },
+    {
+      "code": "249",
+      "name": "Olive",
+      "hex": "#9D8E25",
+      "tags": []
+    },
+    {
+      "code": "250",
+      "name": "Canary yellow",
+      "hex": "#F2F136",
+      "tags": []
+    },
+    {
+      "code": "260",
+      "name": "Blue",
+      "hex": "#125A9E",
+      "tags": []
+    },
+    {
+      "code": "270",
+      "name": "Raspberry red",
+      "hex": "#F03B6D",
+      "tags": []
+    },
+    {
+      "code": "280",
+      "name": "Ruby red",
+      "hex": "#EE255C",
+      "tags": []
+    },
+    {
+      "code": "290",
+      "name": "Empire green",
+      "hex": "#00A770",
+      "tags": []
+    },
+    {
+      "code": "300",
+      "name": "Fast orange",
+      "hex": "#F89C22",
+      "tags": []
+    },
+    {
+      "code": "350",
+      "name": "Purplish red",
+      "hex": "#B4137A",
+      "tags": []
+    },
+    {
+      "code": "370",
+      "name": "Gentian blue",
+      "hex": "#0B6FAE",
+      "tags": []
+    },
+    {
+      "code": "371",
+      "name": "Bluish pale",
+      "hex": "#CCEFFC",
+      "tags": []
+    },
+    {
+      "code": "401",
+      "name": "Ash grey",
+      "hex": "#D2DFBA",
+      "tags": []
+    },
+    {
+      "code": "402",
+      "name": "Light beige",
+      "hex": "#E9E7D1",
+      "tags": []
+    },
+    {
+      "code": "403",
+      "name": "Beige",
+      "hex": "#BDB6A1",
+      "tags": []
+    },
+    {
+      "code": "404",
+      "name": "Brownish beige",
+      "hex": "#947761",
+      "tags": []
+    },
+    {
+      "code": "405",
+      "name": "Cocoa",
+      "hex": "#8F7F6D",
+      "tags": []
+    },
+    {
+      "code": "407",
+      "name": "Sepia",
+      "hex": "#644F58",
+      "tags": []
+    },
+    {
+      "code": "409",
+      "name": "Charcoal grey",
+      "hex": "#39252A",
+      "tags": []
+    },
+    {
+      "code": "460",
+      "name": "Peacock green",
+      "hex": "#00A760",
+      "tags": []
+    },
+    {
+      "code": "470",
+      "name": "Spring green",
+      "hex": "#CCE310",
+      "tags": []
+    },
+    {
+      "code": "491",
+      "name": "Cream",
+      "hex": "#FFFEE6",
+      "tags": []
+    },
+    {
+      "code": "493",
+      "name": "Granite rose",
+      "hex": "#F9B29E",
+      "tags": []
+    },
+    {
+      "code": "495",
+      "name": "Slate grey",
+      "hex": "#4E3538",
+      "tags": []
+    },
+    {
+      "code": "496",
+      "name": "Ivory black",
+      "hex": "#151922",
+      "tags": []
+    },
+    {
+      "code": "497",
+      "name": "Bronze",
+      "hex": "#8C484D",
+      "tags": []
+    },
+    {
+      "code": "498",
+      "name": "Silver",
+      "hex": "#BEC4C7",
+      "tags": []
+    },
+    {
+      "code": "499",
+      "name": "Gold",
+      "hex": "#B99337",
+      "tags": []
+    }
+  ],
+  "sets": [
+    {
+      "id": "box-12",
+      "label": "Box of 12",
+      "size": 12,
+      "codes": [
+        "001",
+        "005",
+        "009",
+        "030",
+        "049",
+        "070",
+        "090",
+        "120",
+        "140",
+        "160",
+        "220",
+        "240"
+      ]
+    },
+    {
+      "id": "box-18",
+      "label": "Box of 18",
+      "size": 18,
+      "codes": [
+        "001",
+        "005",
+        "009",
+        "010",
+        "030",
+        "049",
+        "069",
+        "070",
+        "080",
+        "090",
+        "120",
+        "140",
+        "160",
+        "171",
+        "180",
+        "220",
+        "240",
+        "245"
+      ]
+    },
+    {
+      "id": "box-30",
+      "label": "Box of 30",
+      "size": 30,
+      "codes": [
+        "001",
+        "003",
+        "005",
+        "009",
+        "010",
+        "011",
+        "030",
+        "032",
+        "040",
+        "049",
+        "069",
+        "070",
+        "080",
+        "081",
+        "090",
+        "100",
+        "120",
+        "131",
+        "140",
+        "155",
+        "159",
+        "160",
+        "171",
+        "180",
+        "211",
+        "220",
+        "239",
+        "240",
+        "245",
+        "371"
+      ]
+    },
+    {
+      "id": "box-40",
+      "label": "Box of 40",
+      "size": 40,
+      "codes": [
+        "001",
+        "003",
+        "005",
+        "008",
+        "009",
+        "010",
+        "011",
+        "025",
+        "030",
+        "032",
+        "037",
+        "040",
+        "049",
+        "060",
+        "065",
+        "069",
+        "070",
+        "071",
+        "080",
+        "081",
+        "090",
+        "100",
+        "120",
+        "131",
+        "139",
+        "140",
+        "149",
+        "155",
+        "159",
+        "160",
+        "171",
+        "180",
+        "211",
+        "220",
+        "221",
+        "239",
+        "240",
+        "245",
+        "371",
+        "491"
+      ]
+    },
+    {
+      "id": "box-80",
+      "label": "Box of 80",
+      "size": 80,
+      "codes": [
+        "001",
+        "003",
+        "005",
+        "007",
+        "008",
+        "009",
+        "010",
+        "011",
+        "019",
+        "021",
+        "025",
+        "030",
+        "032",
+        "033",
+        "035",
+        "037",
+        "040",
+        "043",
+        "045",
+        "049",
+        "051",
+        "055",
+        "059",
+        "060",
+        "063",
+        "065",
+        "069",
+        "070",
+        "071",
+        "075",
+        "080",
+        "081",
+        "085",
+        "089",
+        "090",
+        "091",
+        "099",
+        "100",
+        "110",
+        "120",
+        "130",
+        "131",
+        "139",
+        "140",
+        "149",
+        "155",
+        "159",
+        "160",
+        "171",
+        "180",
+        "181",
+        "195",
+        "200",
+        "201",
+        "211",
+        "220",
+        "221",
+        "229",
+        "230",
+        "231",
+        "239",
+        "240",
+        "245",
+        "249",
+        "270",
+        "300",
+        "350",
+        "370",
+        "371",
+        "401",
+        "403",
+        "405",
+        "407",
+        "470",
+        "491",
+        "493",
+        "495",
+        "497",
+        "498",
+        "499"
+      ]
+    },
+    {
+      "id": "box-120",
+      "label": "Box of 120",
+      "size": 120,
+      "codes": [
+        "001",
+        "002",
+        "003",
+        "004",
+        "005",
+        "006",
+        "007",
+        "008",
+        "009",
+        "010",
+        "011",
+        "015",
+        "016",
+        "018",
+        "019",
+        "020",
+        "021",
+        "025",
+        "030",
+        "031",
+        "032",
+        "033",
+        "035",
+        "037",
+        "039",
+        "040",
+        "041",
+        "043",
+        "045",
+        "047",
+        "049",
+        "050",
+        "051",
+        "053",
+        "055",
+        "057",
+        "059",
+        "060",
+        "062",
+        "063",
+        "065",
+        "067",
+        "069",
+        "070",
+        "071",
+        "075",
+        "080",
+        "081",
+        "082",
+        "085",
+        "089",
+        "090",
+        "091",
+        "099",
+        "100",
+        "110",
+        "111",
+        "120",
+        "130",
+        "131",
+        "139",
+        "140",
+        "141",
+        "145",
+        "149",
+        "150",
+        "151",
+        "155",
+        "159",
+        "160",
+        "161",
+        "169",
+        "170",
+        "171",
+        "180",
+        "181",
+        "190",
+        "191",
+        "195",
+        "200",
+        "201",
+        "210",
+        "211",
+        "215",
+        "220",
+        "221",
+        "225",
+        "229",
+        "230",
+        "231",
+        "239",
+        "240",
+        "241",
+        "245",
+        "249",
+        "250",
+        "260",
+        "270",
+        "280",
+        "290",
+        "300",
+        "350",
+        "370",
+        "371",
+        "401",
+        "402",
+        "403",
+        "404",
+        "405",
+        "407",
+        "409",
+        "460",
+        "470",
+        "491",
+        "493",
+        "495",
+        "496",
+        "497",
+        "498",
+        "499"
+      ]
+    }
+  ]
+}

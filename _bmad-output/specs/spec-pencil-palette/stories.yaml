@@ -1,0 +1,115 @@
+- id: "1"
+  title: Scaffold the Android app with adaptive shell and theme
+  description: >-
+    Create the Flutter Android project (se.codedbykay.pigmento) with the feature-first folders from stack.md.
+    Set up the go_router shell, which switches bar / rail / extended rail by width, plus a dark-first theme with light mode (CAP-11).
+  spec_checkpoint: true
+  invoke_dev_with: >-
+    Android only, no iOS folder. Breakpoints at 600 and 840 dp, chosen by width, not device type (adaptive-layout.md).
+    Add widget tests at 599/600/839/840 dp. Screens are placeholders.
+- id: "2"
+  title: Colour system data model and repository
+  description: >-
+    Add the ColorSystem/ColorItem/ColorSet/UserCollection/ColorOverride models and a repository that loads systems from bundled JSON (color-system-model.md).
+    Convert docs/supracolor.json into assets/systems/cda_supracolor_soft.json, and add a synthetic fixture system that proves the model is system-agnostic.
+  spec_checkpoint: true
+  invoke_dev_with: >-
+    A Node or Dart script may generate the asset; commit both the script and the output. Derive ColorSets from the boxes arrays, and assert counts 12/18/30/40/80/120.
+    The fixture system must use a different code format and different box sizes. No Supracolor assumptions in code.
+- id: "3"
+  title: Onboarding and My pencils collection
+  description: >-
+    Onboarding picks the system and box. Settings can change them later (CAP-1).
+    My pencils persists the collection in drift and shows owned, missing and override states, with show-all and add/remove singles feeding the active palette (CAP-2).
+  done_checkpoint: true
+  invoke_dev_with: >-
+    M0 done-check: the 80 box shows exactly 80 pencils as a grid on phone and tablet.
+    The active palette is set + added − removed, exposed as a single Riverpod provider that later features consume.
+- id: "4"
+  title: Colour maths core
+  description: >-
+    Implement sRGB↔OKLab/OKLCH, CIEDE2000, Lab/L*, and the RYB hue mapping in core/color as pure Dart (Constraints).
+  spec_checkpoint: true
+  invoke_dev_with: >-
+    Pure Dart, no Flutter imports, no colour packages. Verify CIEDE2000 against the Sharma 2005 test pairs.
+    RYB must map red→green and yellow→violet as complements.
+- id: "5"
+  title: Matcher, harmony engine and debug screen
+  description: >-
+    Matcher returns the top 3 owned pencils by CIEDE2000 with a Great/Close/Far grade (CAP-4). The harmony engine produces the 7 harmonies in RYB (default) or OKLCH, with snapping and warnings (CAP-5, harmonies.md).
+    A debug screen matches any hex to a pencil.
+  done_checkpoint: true
+  invoke_dev_with: >-
+    Thresholds (Great ≤5, Close ≤10, Far >10, no-close-pencil >15) are named constants in one place.
+    Unit-test every harmony against the fixture system too. M1 done-check: tests pass and the debug screen works.
+- id: "6"
+  title: Colour wheel rendering
+  description: >-
+    Draw the home-screen wheel with one cached CustomPainter: hue angle, chroma or value rings, a neutrals disc, the selection centre, and the grouping chips (CAP-6, wheel-browser.md).
+  spec_checkpoint: true
+  invoke_dev_with: >-
+    Geometry is rebuilt only when the palette or grouping changes. Rotation is a transform.
+    Add golden tests at phone and tablet sizes. The wheel stays square and is sized to the shortest side.
+- id: "7"
+  title: Wheel interaction, haptics, accessibility and harmony overlay
+  description: >-
+    Add drag rotation with friction momentum, snap to a pencil, throttled haptic ticks, tap-to-rotate and long-press-to-add, plus screen reader, button and keyboard rotation (CAP-6).
+    Draw the rotating harmony overlay from the harmony engine (CAP-5).
+  done_checkpoint: true
+  invoke_dev_with: >-
+    selectionClick throttled to about 25 ms, with a stronger tick on settle and on hue-family crossing. Honour reduced motion and the haptics-off setting.
+    M2 done-check: smooth on a mid-range phone, and every tick lands on a pencil.
+    Rotation is continuously animated, never stepped: a drag tracks the finger 1:1, release hands off to a friction fling, and the fling eases into the snap with a spring (no visible jump).
+    Tap-to-rotate and button/keyboard rotation animate along the shortest arc (about 250-350 ms, ease-out). Reduced motion swaps these for an instant move or short fade.
+    Use Flutter's built-in physics (FrictionSimulation, SpringSimulation, AnimationController.animateWith), no extra package.
+- id: "8"
+  title: Photo extraction engine
+  description: >-
+    Normalise (about 256 px, EXIF rotation, optional white balance), then run deterministic k-means++ in OKLab on an isolate with dedupe and prominence. Supports Dominant and Distinct modes, mood shifts and locked colours (CAP-3, photo-extraction.md).
+  spec_checkpoint: true
+  invoke_dev_with: >-
+    Fixed seed, so the same input gives the same output. Commit fixture photos to test/fixtures/ and test them deterministically.
+    Each fixture must produce a sensible 5–8 colour palette in under 1 s on a phone. Core stays pure Dart.
+- id: "9"
+  title: Extract screen
+  description: >-
+    Camera or gallery pick, crop, extraction with a progress shimmer, the photo with markers, and a matched swatch strip with grades and top-3 swap (CAP-3, CAP-4).
+    The controls sheet/panel covers count, sort, mode, mood, value check, tap-to-pick, lock, and harmony from a swatch.
+  done_checkpoint: true
+  invoke_dev_with: >-
+    Photos go only to app-private storage, with EXIF stripped from stored copies.
+    Duplicate-pencil handling follows photo-extraction.md. Use one controls widget: a bottom sheet on compact, a side panel on larger widths.
+- id: "10"
+  title: Swatches library and editing
+  description: >-
+    Save named swatches from the extract, wheel and harmony flows. The library supports search and filter. Detail editing covers reorder, top-3 swap, notes, duplicate and delete (CAP-7).
+    Swatches are snapshots: flag pencils that are no longer owned and offer an undoable "Re-match to my pencils".
+  invoke_dev_with: >-
+    Persist in drift. Never mutate a swatch when the collection changes.
+- id: "11"
+  title: Export PNG card, PNG strip, CSV and JSON
+  description: >-
+    Export swatches as the PNG card and strip with label toggles and the approximate-colours footer, as CSV, and as JSON that re-imports to an identical swatch (CAP-8, swatches-export.md). Share via the share sheet and save to the gallery.
+  done_checkpoint: true
+  invoke_dev_with: >-
+    No EXIF in any output. Label text flips dark or light by swatch lightness. Golden-test the card at phone and tablet sizes.
+    JSON round-trip test. M4 done-check: a card like the reference exports with pen numbers.
+- id: "12"
+  title: Value study
+  description: >-
+    Posterise the photo into 3–5 value bands, each mapped to a grey or owned pencil (CAP-9).
+  invoke_dev_with: >-
+    Band computation lives in core (pure Dart) with unit tests.
+- id: "13"
+  title: Shopping list
+  description: >-
+    List the unowned pencils that would beat current matches. One tap marks a pencil owned and re-runs matching (CAP-10).
+  invoke_dev_with: >-
+    Only suggest pencils that strictly improve on a current match's ΔE00.
+- id: "14"
+  title: Export PDF, .ase and .gpl
+  description: >-
+    Export an A4 or A5 PDF sheet with the photo, swatches and the shopping list, plus Adobe .ase and GIMP .gpl palettes (CAP-8).
+  done_checkpoint: true
+  invoke_dev_with: >-
+    Verify that .ase and .gpl open in Krita or GIMP. The PDF carries the approximate-colours footer and no EXIF.

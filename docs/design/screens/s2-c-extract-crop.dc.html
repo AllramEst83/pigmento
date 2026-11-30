@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Extract, crop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;700&amp;family=Noto+Sans+Mono:wght@400;600&amp;family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 412px; height: 915px; box-sizing: border-box; position: relative; overflow: hidden; background: #111214; color: #E8E9EB; font-family: 'Noto Sans', system-ui, sans-serif; font-size: 14px; line-height: 1.35">
+<header style="height: 64px; display: flex; align-items: center; padding: 0 4px; gap: 4px; background: #111214"><button type="button" aria-label="Cancel crop" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; display: block"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div style="flex: 1; font-size: 20px; font-weight: 700">Crop</div><button type="button" aria-label="Reset" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; display: block"><path d="M9 14L4.5 9.5 9 5"/><path d="M4.5 9.5H14a5.5 5.5 0 010 11h-3"/></svg></button><button type="button" style="height: 36px; padding: 0 14px; margin-right: 8px; border-radius: 6px; background: #E4E8EE; color: #111214; font-weight: 700">Done</button></header>
+<div style="position: relative; height: 560px; background: #0C0D0E"><svg width="412" height="560" viewBox="0 0 412 560" role="img" aria-label="Reference photo: a harbour at dusk with a red boat" style="display: block; ">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6A5E8E"/><stop offset="0.45" stop-color="#7A6A9A"/><stop offset="0.85" stop-color="#E9A07E"/><stop offset="1" stop-color="#F2A87E"/></linearGradient>
+<linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A6378"/><stop offset="1" stop-color="#173F4F"/></linearGradient></defs>
+<g transform="scale(1.0842 2.2400)">
+<rect width="380" height="130" fill="url(#sky)"/>
+<circle cx="250" cy="122" r="22" fill="#F7C79A"/>
+<rect y="128" width="380" height="80" fill="url(#sea)"/>
+<path d="M0 150h380M30 162h90M180 170h120M60 182h70M240 190h110" stroke="#4E8597" stroke-width="2" opacity=".55"/>
+<path d="M200 140h110" stroke="#F2A87E" stroke-width="3" opacity=".7"/>
+<path d="M0 205 C60 195 120 200 190 206 S320 214 380 206 V250 H0z" fill="#E7C9A0"/>
+<path d="M0 120 L28 96 L52 104 L80 128 L96 150 L70 176 L30 186 L0 190z" fill="#3B2E2A"/>
+<path d="M40 112 L62 118 L78 140 L50 150z" fill="#4A3B35"/>
+<path d="M150 168 h70 l-10 16 h-52z" fill="#C8402E"/>
+<path d="M184 168 V120 M184 124 L208 160 H184z" stroke="#2B2523" stroke-width="2" fill="#EEE3D4"/>
+<circle cx="296" cy="176" r="5" fill="#D5402F"/>
+</g>
+
+</svg><div style="position: absolute; left: 30px; right: 30px; top: 60px; bottom: 60px; box-shadow: 0 0 0 999px rgba(0,0,0,.55); border: 1px solid #FFFFFFB3"></div><span style="position: absolute; left: 30px; top: 60px; width: 22px; height: 22px; border-left: 3px solid #FFFFFF; border-top: 3px solid #FFFFFF"></span><span style="position: absolute; right: 30px; top: 60px; width: 22px; height: 22px; border-right: 3px solid #FFFFFF; border-top: 3px solid #FFFFFF"></span><span style="position: absolute; left: 30px; bottom: 60px; width: 22px; height: 22px; border-left: 3px solid #FFFFFF; border-bottom: 3px solid #FFFFFF"></span><span style="position: absolute; right: 30px; bottom: 60px; width: 22px; height: 22px; border-right: 3px solid #FFFFFF; border-bottom: 3px solid #FFFFFF"></span></div>
+<div style="display: flex; gap: 8px; padding: 16px; justify-content: center"><button type="button" style="height: 32px; padding: 0 12px; border-radius: 6px; display: flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; flex: none; background: #E4E8EE; color: #111214; border: 1px solid #E4E8EE;">Free</button><button type="button" style="height: 32px; padding: 0 12px; border-radius: 6px; display: flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; flex: none; border: 1px solid #3A3D42; color: #E8E9EB;">1:1</button><button type="button" style="height: 32px; padding: 0 12px; border-radius: 6px; display: flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; flex: none; border: 1px solid #3A3D42; color: #E8E9EB;">4:3</button><button type="button" style="height: 32px; padding: 0 12px; border-radius: 6px; display: flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; flex: none; border: 1px solid #3A3D42; color: #E8E9EB;">3:4</button></div>
+<div style="text-align: center; font-size: 12px; color: #A9ADB4">System cropper (image_cropper), themed to match</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":412,"height":915}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;700&amp;display=swap">
+<style>
+body{margin:0;background:var(--surface)}
+.c{position:relative;width:960px;height:288px;overflow:hidden;background:var(--surface);font-family:'Noto Sans',system-ui,sans-serif}
+.slab{fill:var(--surface-container-high)}.ink{fill:var(--primary)}.great{fill:var(--grade-great)}.far{fill:var(--grade-far)}.low{fill:var(--surface-container-low)}
+.arc{fill:none;stroke:var(--wheel-tick);stroke-width:1}.tick{stroke:var(--on-surface);stroke-width:1.5}
+.sq{rx:var(--radius-md)}
+.name{position:absolute;left:48px;bottom:68px;margin:0;font-size:72px;line-height:.95;font-weight:700;letter-spacing:-.01em;color:var(--on-surface);max-width:440px}
+.tag{position:absolute;left:48px;bottom:40px;margin:0;font-size:13px;color:var(--on-surface-variant);max-width:440px}
+</style></head><body><div class="c">
+<svg width="960" height="288" viewBox="0 0 960 288" aria-hidden="true" style="position:absolute;inset:0">
+<!-- blocks: surface-container-high slab 480x288; primary quarter-disc r96; grade-great 72x48 and grade-far 48x48 (radius-md); surface-container-low 120x48
+     arrangement: one tall slab bleeding off top/right with the instrument's quarter-wheel anchored bottom-right, satellites stacked top-left of it
+     pattern: literal motif (polar chart) -> concentric arcs at 48 (space-12) pitch plus 15-degree ticks, because Instrument draws the wheel as a measurable polar grid
+     steps and radii: arcs 96/144/192/240 (space-12 multiples), ticks every 15 deg, blocks on space-6 (24) offsets, radius-md -->
+<rect class="slab" x="480" y="0" width="480" height="288"/>
+<path class="arc" d="M864 288 A96 96 0 0 1 960 192"/><path class="arc" d="M816 288 A144 144 0 0 1 960 144"/><path class="arc" d="M768 288 A192 192 0 0 1 960 96"/><path class="arc" d="M720 288 A240 240 0 0 1 960 48"/><line class="tick" x1="708.0" y1="288.0" x2="692.0" y2="288.0"/><line class="tick" x1="716.6" y1="222.8" x2="701.1" y2="218.6"/><line class="tick" x1="741.8" y1="162.0" x2="727.9" y2="154.0"/><line class="tick" x1="781.8" y1="109.8" x2="770.5" y2="98.5"/><line class="tick" x1="834.0" y1="69.8" x2="826.0" y2="55.9"/><line class="tick" x1="894.8" y1="44.6" x2="890.6" y2="29.1"/><line class="tick" x1="960.0" y1="36.0" x2="960.0" y2="20.0"/>
+<path class="ink" d="M864 288 A96 96 0 0 1 960 192 L960 288z"/>
+<rect class="great sq" x="528" y="48" width="72" height="48"/>
+<rect class="far sq" x="624" y="48" width="48" height="48"/>
+<rect class="low sq" x="528" y="120" width="120" height="48"/>
+</svg>
+<h1 class="name">Pigmento<br>Instrument</h1>
+<p class="tag">Graphite chrome, so the only colour is the pencils.</p>
+</div><script>/* static */</script></body></html>

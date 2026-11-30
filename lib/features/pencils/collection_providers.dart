@@ -123,6 +123,32 @@ final activePaletteProvider = Provider<AsyncValue<List<ColorItem>>>((ref) {
       );
 });
 
+/// Every pencil of the active system (all of it is open stock), in system
+/// order, with the user's hex overrides applied as in [activePalette].
+/// Empty while there is no valid collection.
+final catalogueProvider = Provider<AsyncValue<List<ColorItem>>>((ref) {
+  return ref
+      .watch(collectionStatusProvider)
+      .whenData(
+        (status) => switch (status) {
+          CollectionReady(:final system, :final overrides) => () {
+            final hexByCode = <String, String>{
+              for (final o in overrides)
+                if (o.systemId == system.id) o.code: o.hex,
+            };
+            return [
+              for (final item in system.items)
+                switch (hexByCode[item.code]) {
+                  final hex? => item.copyWith(hex: hex),
+                  null => item,
+                },
+            ];
+          }(),
+          CollectionMissing() => const <ColorItem>[],
+        },
+      );
+});
+
 /// Whether My pencils also shows the pencils the user does not own.
 final showAllProvider = NotifierProvider<ShowAllNotifier, bool>(
   ShowAllNotifier.new,

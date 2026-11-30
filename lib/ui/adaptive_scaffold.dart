@@ -64,6 +64,13 @@ class AdaptiveScaffold extends StatelessWidget {
     final appBar = AppBar(
       title: Text(appDestinations[selectedIndex].label),
       actions: [
+        if (navigationShell.shellRouteContext.routerState.uri.path ==
+            AppRoutes.pencils)
+          IconButton(
+            icon: const Icon(Icons.shopping_cart_outlined),
+            tooltip: 'Shopping list',
+            onPressed: () => context.go(AppRoutes.shopping),
+          ),
         IconButton(
           icon: const Icon(Icons.settings_outlined),
           tooltip: 'Settings',

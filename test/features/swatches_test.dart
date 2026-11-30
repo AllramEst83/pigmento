@@ -309,7 +309,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Drag entry 3 to the top.
-    final handles = find.byIcon(Icons.drag_handle);
+    final handles = find.byIcon(Icons.drag_indicator);
     final from = tester.getCenter(handles.at(2));
     final to = tester.getCenter(handles.at(0));
     final g = await tester.startGesture(from);
@@ -580,6 +580,38 @@ void main() {
     expect((await _read(tester, s, 1)).entries, previous);
   });
 
+  testWidgets('detail: paper hero, Re-match inside the not-owned banner, '
+      'inline swap row, Export filled', (tester) async {
+    await _pump(
+      tester,
+      seed: (s) => s.add('Olives', SwatchSource.photo, [
+        _entry('249', original: '#9D8E25', others: ['159']),
+        _entry('001'),
+      ]),
+    );
+    await tester.tap(find.text('Olives'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('paper-hero')), findsOneWidget);
+    final banner = find.byKey(const ValueKey('not-owned-banner'));
+    expect(banner, findsOneWidget);
+    expect(
+      find.descendant(
+        of: banner,
+        matching: find.byKey(const ValueKey('swatch-rematch')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester.widget(find.byKey(const ValueKey('swatch-export'))),
+      isA<FilledButton>(),
+    );
+    expect(find.byKey(const ValueKey('swap-row')), findsNothing);
+    await tester.tap(find.text('249 ${_item('249').name}'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('swap-row')), findsOneWidget);
+    expect(find.byKey(const ValueKey('swap-candidate-1')), findsOneWidget);
+  });
+
   testWidgets('re-match is disabled for another system', (tester) async {
     await _pump(
       tester,
@@ -614,7 +646,7 @@ void main() {
       find.byKey(const ValueKey('entry-menu-0')),
       find
           .ancestor(
-            of: find.byIcon(Icons.drag_handle),
+            of: find.byIcon(Icons.drag_indicator),
             matching: find.byType(SizedBox),
           )
           .first,

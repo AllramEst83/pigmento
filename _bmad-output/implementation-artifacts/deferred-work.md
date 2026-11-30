@@ -35,3 +35,9 @@
 - source_spec: `_bmad-output/specs/spec-pencil-palette/stories/12-value-study.md`
   summary: Test that value study band pencils update live when the owned palette changes.
   evidence: valueStudyProvider watches activePaletteProvider, but every test fixes the palette before pumping, so switching watch to read would pass all tests.
+- source_spec: `_bmad-output/specs/spec-pencil-palette/stories/14-export-pdf-ase-and-gpl.md`
+  summary: Check that sharing .gpl (text/plain) and .ase (application/octet-stream) on Android keeps the file extension and reaches Krita/GIMP; consider application/x-gimp-palette.
+  evidence: maybe-false (unverified, medium if true) — some share targets rename text/plain attachments to .txt or paste them as text; settle by sharing both files to Files, Drive and Krita on a device.
+- source_spec: `_bmad-output/specs/spec-pencil-palette/stories/14-export-pdf-ase-and-gpl.md`
+  summary: Test that the bundled Noto Sans OFL licence is registered and loads on the licence page.
+  evidence: LicenseRegistry.addLicense in lib/main.dart is not reachable from tests; a wrong asset path would only fail at runtime on the licences page.

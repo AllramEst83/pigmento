@@ -68,12 +68,23 @@ class $AppSettingsTable extends AppSettings
     defaultValue: Constant(encodeExportLabels(defaultExportLabels)),
   );
   @override
+  late final GeneratedColumnWithTypeConverter<PdfPageSize, String> pdfPageSize =
+      GeneratedColumn<String>(
+        'pdf_page_size',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(defaultPdfPageSize.name),
+      ).withConverter<PdfPageSize>($AppSettingsTable.$converterpdfPageSize);
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     activeSystemId,
     wheelModel,
     hapticsEnabled,
     exportLabels,
+    pdfPageSize,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -148,6 +159,12 @@ class $AppSettingsTable extends AppSettings
         DriftSqlType.string,
         data['${effectivePrefix}export_labels'],
       )!,
+      pdfPageSize: $AppSettingsTable.$converterpdfPageSize.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}pdf_page_size'],
+        )!,
+      ),
     );
   }
 
@@ -158,6 +175,8 @@ class $AppSettingsTable extends AppSettings
 
   static JsonTypeConverter2<WheelModel, String, String> $converterwheelModel =
       const EnumNameConverter<WheelModel>(WheelModel.values);
+  static JsonTypeConverter2<PdfPageSize, String, String> $converterpdfPageSize =
+      const EnumNameConverter<PdfPageSize>(PdfPageSize.values);
 }
 
 class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
@@ -175,12 +194,16 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
   /// The labels exported cards and strips show, as stored by
   /// `encodeExportLabels`. Added in v5.
   final String exportLabels;
+
+  /// The paper size of the PDF export. Added in v6.
+  final PdfPageSize pdfPageSize;
   const AppSettingsRow({
     required this.id,
     this.activeSystemId,
     required this.wheelModel,
     required this.hapticsEnabled,
     required this.exportLabels,
+    required this.pdfPageSize,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -196,6 +219,11 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     }
     map['haptics_enabled'] = Variable<bool>(hapticsEnabled);
     map['export_labels'] = Variable<String>(exportLabels);
+    {
+      map['pdf_page_size'] = Variable<String>(
+        $AppSettingsTable.$converterpdfPageSize.toSql(pdfPageSize),
+      );
+    }
     return map;
   }
 
@@ -208,6 +236,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       wheelModel: Value(wheelModel),
       hapticsEnabled: Value(hapticsEnabled),
       exportLabels: Value(exportLabels),
+      pdfPageSize: Value(pdfPageSize),
     );
   }
 
@@ -224,6 +253,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       ),
       hapticsEnabled: serializer.fromJson<bool>(json['hapticsEnabled']),
       exportLabels: serializer.fromJson<String>(json['exportLabels']),
+      pdfPageSize: $AppSettingsTable.$converterpdfPageSize.fromJson(
+        serializer.fromJson<String>(json['pdfPageSize']),
+      ),
     );
   }
   @override
@@ -237,6 +269,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       ),
       'hapticsEnabled': serializer.toJson<bool>(hapticsEnabled),
       'exportLabels': serializer.toJson<String>(exportLabels),
+      'pdfPageSize': serializer.toJson<String>(
+        $AppSettingsTable.$converterpdfPageSize.toJson(pdfPageSize),
+      ),
     };
   }
 
@@ -246,6 +281,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     WheelModel? wheelModel,
     bool? hapticsEnabled,
     String? exportLabels,
+    PdfPageSize? pdfPageSize,
   }) => AppSettingsRow(
     id: id ?? this.id,
     activeSystemId: activeSystemId.present
@@ -254,6 +290,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     wheelModel: wheelModel ?? this.wheelModel,
     hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
     exportLabels: exportLabels ?? this.exportLabels,
+    pdfPageSize: pdfPageSize ?? this.pdfPageSize,
   );
   AppSettingsRow copyWithCompanion(AppSettingsCompanion data) {
     return AppSettingsRow(
@@ -270,6 +307,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       exportLabels: data.exportLabels.present
           ? data.exportLabels.value
           : this.exportLabels,
+      pdfPageSize: data.pdfPageSize.present
+          ? data.pdfPageSize.value
+          : this.pdfPageSize,
     );
   }
 
@@ -280,14 +320,21 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           ..write('activeSystemId: $activeSystemId, ')
           ..write('wheelModel: $wheelModel, ')
           ..write('hapticsEnabled: $hapticsEnabled, ')
-          ..write('exportLabels: $exportLabels')
+          ..write('exportLabels: $exportLabels, ')
+          ..write('pdfPageSize: $pdfPageSize')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, activeSystemId, wheelModel, hapticsEnabled, exportLabels);
+  int get hashCode => Object.hash(
+    id,
+    activeSystemId,
+    wheelModel,
+    hapticsEnabled,
+    exportLabels,
+    pdfPageSize,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -296,7 +343,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           other.activeSystemId == this.activeSystemId &&
           other.wheelModel == this.wheelModel &&
           other.hapticsEnabled == this.hapticsEnabled &&
-          other.exportLabels == this.exportLabels);
+          other.exportLabels == this.exportLabels &&
+          other.pdfPageSize == this.pdfPageSize);
 }
 
 class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
@@ -305,12 +353,14 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
   final Value<WheelModel> wheelModel;
   final Value<bool> hapticsEnabled;
   final Value<String> exportLabels;
+  final Value<PdfPageSize> pdfPageSize;
   const AppSettingsCompanion({
     this.id = const Value.absent(),
     this.activeSystemId = const Value.absent(),
     this.wheelModel = const Value.absent(),
     this.hapticsEnabled = const Value.absent(),
     this.exportLabels = const Value.absent(),
+    this.pdfPageSize = const Value.absent(),
   });
   AppSettingsCompanion.insert({
     this.id = const Value.absent(),
@@ -318,6 +368,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
     this.wheelModel = const Value.absent(),
     this.hapticsEnabled = const Value.absent(),
     this.exportLabels = const Value.absent(),
+    this.pdfPageSize = const Value.absent(),
   });
   static Insertable<AppSettingsRow> custom({
     Expression<int>? id,
@@ -325,6 +376,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
     Expression<String>? wheelModel,
     Expression<bool>? hapticsEnabled,
     Expression<String>? exportLabels,
+    Expression<String>? pdfPageSize,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -332,6 +384,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
       if (wheelModel != null) 'wheel_model': wheelModel,
       if (hapticsEnabled != null) 'haptics_enabled': hapticsEnabled,
       if (exportLabels != null) 'export_labels': exportLabels,
+      if (pdfPageSize != null) 'pdf_page_size': pdfPageSize,
     });
   }
 
@@ -341,6 +394,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
     Value<WheelModel>? wheelModel,
     Value<bool>? hapticsEnabled,
     Value<String>? exportLabels,
+    Value<PdfPageSize>? pdfPageSize,
   }) {
     return AppSettingsCompanion(
       id: id ?? this.id,
@@ -348,6 +402,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
       wheelModel: wheelModel ?? this.wheelModel,
       hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
       exportLabels: exportLabels ?? this.exportLabels,
+      pdfPageSize: pdfPageSize ?? this.pdfPageSize,
     );
   }
 
@@ -371,6 +426,11 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
     if (exportLabels.present) {
       map['export_labels'] = Variable<String>(exportLabels.value);
     }
+    if (pdfPageSize.present) {
+      map['pdf_page_size'] = Variable<String>(
+        $AppSettingsTable.$converterpdfPageSize.toSql(pdfPageSize.value),
+      );
+    }
     return map;
   }
 
@@ -381,7 +441,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
           ..write('activeSystemId: $activeSystemId, ')
           ..write('wheelModel: $wheelModel, ')
           ..write('hapticsEnabled: $hapticsEnabled, ')
-          ..write('exportLabels: $exportLabels')
+          ..write('exportLabels: $exportLabels, ')
+          ..write('pdfPageSize: $pdfPageSize')
           ..write(')'))
         .toString();
   }
@@ -2263,6 +2324,7 @@ typedef $$AppSettingsTableCreateCompanionBuilder =
       Value<WheelModel> wheelModel,
       Value<bool> hapticsEnabled,
       Value<String> exportLabels,
+      Value<PdfPageSize> pdfPageSize,
     });
 typedef $$AppSettingsTableUpdateCompanionBuilder =
     AppSettingsCompanion Function({
@@ -2271,6 +2333,7 @@ typedef $$AppSettingsTableUpdateCompanionBuilder =
       Value<WheelModel> wheelModel,
       Value<bool> hapticsEnabled,
       Value<String> exportLabels,
+      Value<PdfPageSize> pdfPageSize,
     });
 
 class $$AppSettingsTableFilterComposer
@@ -2307,6 +2370,12 @@ class $$AppSettingsTableFilterComposer
     column: $table.exportLabels,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnWithTypeConverterFilters<PdfPageSize, PdfPageSize, String>
+  get pdfPageSize => $composableBuilder(
+    column: $table.pdfPageSize,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
 }
 
 class $$AppSettingsTableOrderingComposer
@@ -2340,6 +2409,11 @@ class $$AppSettingsTableOrderingComposer
 
   ColumnOrderings<String> get exportLabels => $composableBuilder(
     column: $table.exportLabels,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pdfPageSize => $composableBuilder(
+    column: $table.pdfPageSize,
     builder: (column) => ColumnOrderings(column),
   );
 }
@@ -2376,6 +2450,12 @@ class $$AppSettingsTableAnnotationComposer
     column: $table.exportLabels,
     builder: (column) => column,
   );
+
+  GeneratedColumnWithTypeConverter<PdfPageSize, String> get pdfPageSize =>
+      $composableBuilder(
+        column: $table.pdfPageSize,
+        builder: (column) => column,
+      );
 }
 
 class $$AppSettingsTableTableManager
@@ -2414,12 +2494,14 @@ class $$AppSettingsTableTableManager
                 Value<WheelModel> wheelModel = const Value.absent(),
                 Value<bool> hapticsEnabled = const Value.absent(),
                 Value<String> exportLabels = const Value.absent(),
+                Value<PdfPageSize> pdfPageSize = const Value.absent(),
               }) => AppSettingsCompanion(
                 id: id,
                 activeSystemId: activeSystemId,
                 wheelModel: wheelModel,
                 hapticsEnabled: hapticsEnabled,
                 exportLabels: exportLabels,
+                pdfPageSize: pdfPageSize,
               ),
           createCompanionCallback:
               ({
@@ -2428,12 +2510,14 @@ class $$AppSettingsTableTableManager
                 Value<WheelModel> wheelModel = const Value.absent(),
                 Value<bool> hapticsEnabled = const Value.absent(),
                 Value<String> exportLabels = const Value.absent(),
+                Value<PdfPageSize> pdfPageSize = const Value.absent(),
               }) => AppSettingsCompanion.insert(
                 id: id,
                 activeSystemId: activeSystemId,
                 wheelModel: wheelModel,
                 hapticsEnabled: hapticsEnabled,
                 exportLabels: exportLabels,
+                pdfPageSize: pdfPageSize,
               ),
           withReferenceMapper: (p0) => p0
               .map(

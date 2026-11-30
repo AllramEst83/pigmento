@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' show OpeningDetails;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pigmento/core/export/export_labels.dart';
+import 'package:pigmento/core/export/pdf_page_size.dart';
 import 'package:pigmento/core/harmony/harmony_engine.dart' show WheelModel;
 import 'package:pigmento/data/collection/collection_repository.dart';
 import 'package:pigmento/data/db/app_database.dart';
@@ -36,9 +37,9 @@ const _v1Schema = [
 ];
 
 void main() {
-  test('schema version is 5', () async {
+  test('schema version is 6', () async {
     final db = memoryDatabase();
-    expect(db.schemaVersion, 5);
+    expect(db.schemaVersion, 6);
     await db.close();
   });
 
@@ -164,6 +165,34 @@ void main() {
     await db.close();
   });
 
+  test('PDF page size defaults to A4 with no settings row', () async {
+    final db = memoryDatabase();
+    final repo = SettingsRepository(db);
+    expect(await repo.pdfPageSize(), PdfPageSize.a4);
+    expect(await repo.watchPdfPageSize().first, PdfPageSize.a4);
+    await db.close();
+  });
+
+  test('persists the PDF page size without touching other settings', () async {
+    final db = memoryDatabase();
+    final settings = SettingsRepository(db);
+    await settings.setWheelModel(WheelModel.oklch);
+    await settings.setExportLabels({ExportLabel.hex});
+
+    final seen = <PdfPageSize>[];
+    final sub = settings.watchPdfPageSize().listen(seen.add);
+    await pumpEventQueue();
+    await settings.setPdfPageSize(PdfPageSize.a5);
+    await pumpEventQueue();
+    await sub.cancel();
+
+    expect(seen, [PdfPageSize.a4, PdfPageSize.a5]);
+    expect(await settings.pdfPageSize(), PdfPageSize.a5);
+    expect(await settings.wheelModel(), WheelModel.oklch);
+    expect(await settings.exportLabels(), {ExportLabel.hex});
+    await db.close();
+  });
+
   group('on disk', () {
     late Directory dir;
     late File file;
@@ -213,7 +242,17 @@ void main() {
       await db.close();
     });
 
-    test('v2 database migrates to v5 with haptics on; settings kept', () async {
+    test('the PDF page size survives a restart', () async {
+      var db = AppDatabase(NativeDatabase(file));
+      await SettingsRepository(db).setPdfPageSize(PdfPageSize.a5);
+      await db.close();
+
+      db = AppDatabase(NativeDatabase(file));
+      expect(await SettingsRepository(db).pdfPageSize(), PdfPageSize.a5);
+      await db.close();
+    });
+
+    test('v2 database migrates to v6 with haptics on; settings kept', () async {
       final v2 = NativeDatabase(
         file,
         setup: (raw) {
@@ -238,15 +277,16 @@ void main() {
       final settings = SettingsRepository(db);
       expect(await settings.hapticsEnabled(), isTrue);
       expect(await settings.wheelModel(), WheelModel.oklch);
+      expect(await settings.pdfPageSize(), PdfPageSize.a4);
       final collections = CollectionRepository(db, testSystems());
       expect(await collections.activeSystemId(), supracolorId);
       expect((await collections.collection(supracolorId))!.baseSetId, 'box-40');
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.data.values.single, 5);
+      expect(version.data.values.single, 6);
       await db.close();
     });
 
-    test('v1 database migrates to v5 with RYB; collection untouched', () async {
+    test('v1 database migrates to v6 with RYB; collection untouched', () async {
       final v1 = NativeDatabase(
         file,
         setup: (raw) {
@@ -282,7 +322,7 @@ void main() {
       expect(collection.removed, ['001']);
       expect(collection.added, isEmpty);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.data.values.single, 5);
+      expect(version.data.values.single, 6);
       expect(await SettingsRepository(db).hapticsEnabled(), isTrue);
       await db.close();
     });

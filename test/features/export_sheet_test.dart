@@ -4,15 +4,22 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:pigmento/core/export/export_file_name.dart';
 import 'package:pigmento/core/export/export_labels.dart';
+import 'package:pigmento/core/export/pdf_page_size.dart';
+import 'package:pigmento/core/export/swatch_ase.dart';
 import 'package:pigmento/core/export/swatch_csv.dart';
+import 'package:pigmento/core/export/swatch_gpl.dart';
 import 'package:pigmento/core/export/swatch_json.dart';
+import 'package:pigmento/core/model/active_palette.dart';
 import 'package:pigmento/core/model/color_system.dart';
 import 'package:pigmento/core/model/swatch.dart';
+import 'package:pigmento/core/model/user_collection.dart';
+import 'package:pigmento/core/shopping/shopping_list.dart';
 import 'package:pigmento/data/collection/collection_repository.dart';
 import 'package:pigmento/data/db/app_database.dart';
 import 'package:pigmento/data/settings/settings_repository.dart';
@@ -20,6 +27,7 @@ import 'package:pigmento/data/swatches/swatch_repository.dart';
 import 'package:pigmento/features/export/export_sheet.dart';
 import 'package:pigmento/features/export/exporter.dart';
 import 'package:pigmento/features/export/swatch_card_painter.dart';
+import 'package:pigmento/features/export/swatch_pdf.dart';
 import 'package:pigmento/features/swatches/swatch_detail_screen.dart';
 import 'package:pigmento/ui/theme.dart';
 
@@ -103,6 +111,7 @@ Future<_Harness> _pump(
   ui.Image? photo,
   Uint8List? thumbnail,
   double width = 400,
+  List<Override> overrides = const [],
 }) async {
   setTestView(tester, width, height: 1400);
   final db = memoryDatabase();
@@ -145,6 +154,7 @@ Future<_Harness> _pump(
           exportPhotoLoaderProvider.overrideWithValue(
             (_) async => photo?.clone(),
           ),
+        ...overrides,
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -218,6 +228,34 @@ void _expectNoMetadata(Uint8List png) {
   expect(types.first, 'IHDR');
   expect(types.toSet().intersection(metadataChunkTypes), isEmpty);
 }
+
+/// [pdf] as Latin-1 text with every Flate stream inflated and appended, so
+/// a search sees the content (images included), not compressed bytes.
+String _inflatedPdf(Uint8List pdf) {
+  final raw = latin1.decode(pdf);
+  final out = StringBuffer(raw);
+  for (final m in RegExp(r'stream\r?\n').allMatches(raw)) {
+    final end = raw.indexOf('endstream', m.end);
+    if (end < 0) continue;
+    try {
+      out.write(latin1.decode(zlib.decode(pdf.sublist(m.end, end))));
+    } on Object {
+      // Not a Flate stream; its raw bytes are already searched.
+    }
+  }
+  return out.toString();
+}
+
+/// Width and height of every page's MediaBox found in [text].
+List<(double, double)> _mediaBoxes(String text) => [
+  for (final m in RegExp(
+    r'/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]',
+  ).allMatches(text))
+    (double.parse(m.group(1)!), double.parse(m.group(2)!)),
+];
+
+String _pdfSummary(WidgetTester tester) =>
+    tester.widget<Text>(find.byKey(const ValueKey('export-pdf-summary'))).data!;
 
 bool _selected(WidgetTester tester, ExportLabel l) => tester
     .widget<FilterChip>(find.byKey(ValueKey('export-label-${l.name}')))
@@ -463,6 +501,237 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.text(galleryFailedMessage), findsOneWidget);
     expect(h.exporter.saved, isEmpty);
+  });
+
+  testWidgets('GPL: text/plain .gpl, the palette text, LF, no BOM', (
+    tester,
+  ) async {
+    final h = await _pump(tester);
+    await _tapKey(tester, 'export-format-gpl');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('export-gallery')), findsNothing);
+    expect(find.byKey(const ValueKey('export-label-name')), findsNothing);
+    expect(find.byKey(const ValueKey('export-text-preview')), findsOneWidget);
+    await _share(tester, h);
+    final s = h.exporter.shared.single;
+    expect(s.name, 'Town roofs.gpl');
+    expect(s.mimeType, 'text/plain');
+    expect(s.bytes.take(3), isNot([0xEF, 0xBB, 0xBF]));
+    final swatch = (await tester.runAsync(
+      () => SwatchRepository(h.db, directory: () async => h.temp).get(h.id),
+    ))!;
+    final text = utf8.decode(s.bytes);
+    expect(text, exportSwatchGpl(swatch));
+    expect(text, startsWith('GIMP Palette\nName: Town roofs\n'));
+    expect(text.trimRight().split('\n'), hasLength(4 + _six.length));
+  });
+
+  testWidgets('ASE: application/octet-stream .ase with the palette bytes', (
+    tester,
+  ) async {
+    final h = await _pump(tester);
+    await _tapKey(tester, 'export-format-ase');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('export-gallery')), findsNothing);
+    expect(find.text('Adobe Swatch Exchange, 6 colours'), findsOneWidget);
+    await _share(tester, h);
+    final s = h.exporter.shared.single;
+    expect(s.name, 'Town roofs.ase');
+    expect(s.mimeType, 'application/octet-stream');
+    final swatch = (await tester.runAsync(
+      () => SwatchRepository(h.db, directory: () async => h.temp).get(h.id),
+    ))!;
+    expect(s.bytes, exportSwatchAse(swatch));
+  });
+
+  testWidgets('PDF: A4 by default, application/pdf .pdf, page summary', (
+    tester,
+  ) async {
+    final h = await _pump(tester);
+    await _tapKey(tester, 'export-format-pdf');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('export-gallery')), findsNothing);
+    expect(find.byKey(const ValueKey('export-label-name')), findsNothing);
+    expect(find.byKey(const ValueKey('export-page-size')), findsOneWidget);
+    await _until(tester, () => _pdfSummary(tester) == 'A4 PDF, 1 page');
+    await _share(tester, h);
+    final s = h.exporter.shared.single;
+    expect(s.name, 'Town roofs.pdf');
+    expect(s.mimeType, 'application/pdf');
+    expect(latin1.decode(s.bytes.sublist(0, 4)), '%PDF');
+    final text = _inflatedPdf(s.bytes);
+    expect(text.contains('Exif'), isFalse);
+    final box = _mediaBoxes(text).single;
+    expect(box.$1, closeTo(595.28, 0.01));
+    expect(box.$2, closeTo(841.89, 0.01));
+    await _until(tester, () => h.temp.listSync().isEmpty);
+  });
+
+  testWidgets('PDF from a thumbnail with EXIF: the photo goes in, the EXIF '
+      'does not', (tester) async {
+    final photo = img.Image(width: 300, height: 200)
+      ..clear(img.ColorRgb8(0x33, 0x66, 0x99));
+    photo.exif.imageIfd['Make'] = img.IfdValueAscii('SecretCam');
+    final jpeg = img.encodeJpg(photo);
+    expect(latin1.decode(jpeg).contains('Exif'), isTrue);
+    final h = await _pump(tester, thumbnail: jpeg);
+    await _until(tester, _HasPhoto(tester).call);
+    await _tapKey(tester, 'export-format-pdf');
+    await tester.pump();
+    await _until(tester, () => _shareEnabled(tester));
+    await _share(tester, h);
+    final text = _inflatedPdf(h.exporter.shared.single.bytes);
+    expect(RegExp(r'/Subtype\s*/Image').hasMatch(text), isTrue);
+    expect(text.contains('Exif'), isFalse);
+    expect(text.contains('SecretCam'), isFalse);
+  });
+
+  testWidgets('PDF: the A5 choice persists and gives A5 pages', (tester) async {
+    final h = await _pump(tester);
+    await _tapKey(tester, 'export-format-pdf');
+    await tester.pumpAndSettle();
+    await _tapKey(tester, 'export-page-a5');
+    await tester.pumpAndSettle();
+    expect(
+      await tester.runAsync(() => h.settings.pdfPageSize()),
+      PdfPageSize.a5,
+    );
+    await _until(tester, () => _pdfSummary(tester) == 'A5 PDF, 1 page');
+
+    // Reopened, the sheet starts from the stored size.
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('export-sheet')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('swatch-export')));
+    await tester.pumpAndSettle();
+    await _tapKey(tester, 'export-format-pdf');
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<SegmentedButton<PdfPageSize>>(
+            find.byKey(const ValueKey('export-page-size')),
+          )
+          .selected,
+      {PdfPageSize.a5},
+    );
+    await _share(tester, h);
+    final text = _inflatedPdf(h.exporter.shared.single.bytes);
+    final box = _mediaBoxes(text).single;
+    expect(box.$1, closeTo(419.53, 0.01));
+    expect(box.$2, closeTo(595.28, 0.01));
+  });
+
+  testWidgets('PDF: 40 entries on A5 run over several pages', (tester) async {
+    final entries = [
+      for (final i in supracolorSystem.items.take(40))
+        SwatchEntry(code: i.code, name: i.name, hex: i.hex),
+    ];
+    final h = await _pump(tester, entries: entries);
+    await _tapKey(tester, 'export-format-pdf');
+    await tester.pumpAndSettle();
+    await _tapKey(tester, 'export-page-a5');
+    await tester.pump();
+    await _until(
+      tester,
+      () => RegExp(r'^A5 PDF, [2-9] pages$').hasMatch(_pdfSummary(tester)),
+    );
+    await _share(tester, h);
+    final text = _inflatedPdf(h.exporter.shared.single.bytes);
+    expect(_mediaBoxes(text).length, greaterThanOrEqualTo(2));
+  });
+
+  testWidgets('PDF spec: footer, the unowned entry and better matches', (
+    tester,
+  ) async {
+    // An unowned pencil (the harness owns box 12) whose own colour no owned
+    // pencil matches closely, saved against that colour.
+    final owned = activePalette(
+      supracolorSystem,
+      UserCollection(systemId: supracolorId, baseSetId: 'box-12'),
+      const [],
+    );
+    final ownedCodes = {for (final p in owned) p.code};
+    final unowned = supracolorSystem.items.firstWhere(
+      (i) =>
+          !ownedCodes.contains(i.code) &&
+          buildShoppingList(
+            targets: [ShoppingTarget.fromHex(i.hex)],
+            palette: owned,
+            catalogue: supracolorSystem.items,
+          ).isNotEmpty,
+    );
+    final specs = <SwatchPdfSpec>[];
+    final h = await _pump(
+      tester,
+      entries: [
+        _entry(owned.first.code),
+        SwatchEntry(
+          code: unowned.code,
+          name: unowned.name,
+          hex: unowned.hex,
+          originalHex: unowned.hex,
+        ),
+      ],
+      overrides: [
+        swatchPdfRendererProvider.overrideWithValue((spec, fonts) {
+          specs.add(spec);
+          return renderSwatchPdf(spec, fonts: fonts);
+        }),
+      ],
+    );
+    await _tapKey(tester, 'export-format-pdf');
+    await tester.pumpAndSettle();
+    await _share(tester, h);
+    final spec = specs.last;
+    expect(spec.footer, "Caran d'Ache Supracolor Soft, colours approximate");
+    expect(spec.title, 'Town roofs');
+    expect(spec.pageSize, PdfPageSize.a4);
+    expect(spec.notOwned.map((i) => i.code), [unowned.code]);
+    expect(spec.betterMatches.map((i) => i.code), contains(unowned.code));
+    expect(spec.betterMatches.first.detail, contains('→'));
+  });
+
+  testWidgets('at 360 dp every format is on screen without scrolling', (
+    tester,
+  ) async {
+    await _pump(tester, width: 360);
+    final screen =
+        Offset.zero & tester.view.physicalSize / tester.view.devicePixelRatio;
+    for (final f in ExportFormat.values) {
+      final rect = tester.getRect(
+        find.byKey(ValueKey('export-format-${f.name}')),
+      );
+      expect(screen.contains(rect.topLeft), isTrue, reason: f.name);
+      expect(
+        screen.contains(rect.bottomRight - const Offset(1, 1)),
+        isTrue,
+        reason: f.name,
+      );
+    }
+    expect(
+      find.ancestor(
+        of: find.byKey(const ValueKey('export-format')),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is SingleChildScrollView &&
+              w.scrollDirection == Axis.horizontal,
+        ),
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets("PDF share failure: the existing \"Couldn't export\"", (
+    tester,
+  ) async {
+    final h = await _pump(tester);
+    await _tapKey(tester, 'export-format-pdf');
+    await tester.pumpAndSettle();
+    h.exporter.shareError = Exception('boom');
+    await _share(tester, h);
+    await tester.pump();
+    expect(find.text(exportFailedMessage), findsOneWidget);
+    await _until(tester, () => h.temp.listSync().isEmpty);
   });
 }
 

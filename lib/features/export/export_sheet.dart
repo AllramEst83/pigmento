@@ -8,21 +8,31 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/export/export_file_name.dart';
 import '../../core/export/export_labels.dart';
+import '../../core/export/pdf_page_size.dart';
+import '../../core/export/swatch_ase.dart';
 import '../../core/export/swatch_csv.dart';
+import '../../core/export/swatch_gpl.dart';
 import '../../core/export/swatch_json.dart';
+import '../../core/model/color_system.dart';
 import '../../core/model/swatch.dart';
+import '../../core/shopping/shopping_list.dart';
 import '../../data/settings/settings_repository.dart';
 import '../../data/swatches/swatch_repository.dart';
 import '../pencils/collection_providers.dart';
+import '../shopping/shopping_screen.dart' show improvementText;
 import 'exporter.dart';
 import 'swatch_card_painter.dart';
+import 'swatch_pdf.dart';
 
 /// What the Export sheet writes.
 enum ExportFormat {
   card('Card', 'png', 'image/png'),
   strip('Strip', 'png', 'image/png'),
   csv('CSV', 'csv', 'text/csv'),
-  json('JSON', 'json', 'application/json');
+  json('JSON', 'json', 'application/json'),
+  pdf('PDF', 'pdf', 'application/pdf'),
+  ase('ASE', 'ase', 'application/octet-stream'),
+  gpl('GPL', 'gpl', 'text/plain');
 
   const ExportFormat(this.label, this.extension, this.mimeType);
 
@@ -68,6 +78,73 @@ final exportPhotoLoaderProvider = Provider<Future<ui.Image?> Function(Swatch)>((
     }
   };
 });
+
+/// The fonts the PDF sheet embeds, loaded once from the bundle.
+final pdfFontsProvider = FutureProvider<SwatchPdfFonts>(
+  (ref) => SwatchPdfFonts.load(),
+);
+
+/// Renders the PDF sheet; overridable so tests can see the spec.
+final swatchPdfRendererProvider =
+    Provider<
+      Future<SwatchPdfResult> Function(SwatchPdfSpec spec, SwatchPdfFonts fonts)
+    >(
+      (ref) =>
+          (spec, fonts) => renderSwatchPdf(spec, fonts: fonts),
+    );
+
+/// The PDF shopping section for [swatch].
+typedef PdfShoppingSections = ({
+  List<PdfShoppingItem> notOwned,
+  List<PdfShoppingItem> betterMatches,
+});
+
+/// The PDF shopping section for [swatch]: its entries whose pencil is not
+/// owned, and the unowned pencils that would match its original colours
+/// clearly better. Both are empty when [swatch] belongs to another system
+/// than [active] (or none is active).
+PdfShoppingSections pdfShoppingSections({
+  required Swatch swatch,
+  required ColorSystem? active,
+  required List<ColorItem> palette,
+  required List<ColorItem> catalogue,
+}) {
+  if (active == null || active.id != swatch.systemId) {
+    return (notOwned: const [], betterMatches: const []);
+  }
+  final codes = notOwnedCodes(swatch, active.id, {
+    for (final p in palette) p.code,
+  });
+  final seen = <String>{};
+  final notOwned = [
+    for (final e in swatch.entries)
+      if (codes.contains(e.code) && seen.add(e.code))
+        PdfShoppingItem(code: e.code, name: e.name),
+  ];
+  final suggestions = buildShoppingList(
+    targets: dedupeTargets([
+      for (final e in swatch.entries)
+        if (e.originalHex case final hex?) ShoppingTarget.fromHex(hex),
+    ]),
+    palette: palette,
+    catalogue: catalogue,
+  );
+  return (
+    notOwned: notOwned,
+    betterMatches: [
+      for (final s in suggestions)
+        PdfShoppingItem(
+          code: s.item.code,
+          name: s.item.name,
+          detail: improvementText(s),
+        ),
+    ],
+  );
+}
+
+/// "A4 PDF, 1 page" / "A5 PDF, 3 pages".
+String pdfSummary(PdfPageSize size, int pages) =>
+    '${size.label} PDF, $pages page${pages == 1 ? '' : 's'}';
 
 /// Opens the Export sheet for [swatch].
 Future<void> showExportSheet(BuildContext context, Swatch swatch) =>
@@ -124,6 +201,21 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
 
   /// The labels after the user's toggles, ahead of the stored ones.
   Set<ExportLabel>? _labels;
+
+  /// The PDF page size after the user's pick, ahead of the stored one.
+  PdfPageSize? _pageSize;
+  PdfPageSize _storedPageSize = defaultPdfPageSize;
+  PdfPageSize get _currentPageSize => _pageSize ?? _storedPageSize;
+
+  /// The photo re-encoded as PNG (so without EXIF), for the PDF.
+  Future<Uint8List?>? _photoPng;
+
+  /// The shopping section as of the last build.
+  PdfShoppingSections _shopping = (notOwned: const [], betterMatches: const []);
+
+  /// The PDF preview's render and what it was built from.
+  Future<SwatchPdfResult>? _pdfPreview;
+  Object? _pdfPreviewKey;
 
   ui.Image? _photo;
   bool _photoLoaded = false;
@@ -190,16 +282,62 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
     });
   }
 
+  void _pickPageSize(PdfPageSize size) {
+    setState(() => _pageSize = size);
+    ref.read(settingsRepositoryProvider).setPdfPageSize(size).catchError((
+      Object _,
+    ) {
+      // The choice still applies to this export.
+    });
+  }
+
   String _text() => switch (_format) {
     ExportFormat.csv => exportSwatchCsv(swatch),
     ExportFormat.json => exportSwatchJson(swatch),
+    ExportFormat.gpl => exportSwatchGpl(swatch),
     _ => '',
   };
 
-  Future<Uint8List> _bytes(SwatchCardSpec spec) async => _format.isPng
-      ? await renderCardPng(spec)
-      // UTF-8 without a BOM.
-      : Uint8List.fromList(utf8.encode(_text()));
+  /// The PNG bytes of the photo, or null without one.
+  Future<Uint8List?> _photoPngBytes() {
+    final photo = _photo;
+    if (photo == null) return Future.value();
+    return _photoPng ??= photo
+        .toByteData(format: ui.ImageByteFormat.png)
+        .then((data) => data?.buffer.asUint8List());
+  }
+
+  /// Renders the PDF sheet as the sheet stands now.
+  Future<SwatchPdfResult> _renderPdf() async {
+    final pageSize = _currentPageSize;
+    final footer = _footer;
+    final shopping = _shopping;
+    final fonts = ref.read(pdfFontsProvider.future);
+    final render = ref.read(swatchPdfRendererProvider);
+    final photo = await _photoPngBytes();
+    return render(
+      SwatchPdfSpec(
+        pageSize: pageSize,
+        title: swatch.name,
+        entries: swatch.entries,
+        footer: footer,
+        photoPng: photo,
+        notOwned: shopping.notOwned,
+        betterMatches: shopping.betterMatches,
+      ),
+      await fonts,
+    );
+  }
+
+  Future<Uint8List> _bytes(SwatchCardSpec spec) async => switch (_format) {
+    ExportFormat.card || ExportFormat.strip => await renderCardPng(spec),
+    ExportFormat.pdf => (await _renderPdf()).bytes,
+    ExportFormat.ase => exportSwatchAse(swatch),
+    // UTF-8 without a BOM.
+    ExportFormat.csv ||
+    ExportFormat.json ||
+    ExportFormat.gpl => Uint8List.fromList(utf8.encode(_text())),
+  };
 
   /// Shows [text], unless the sheet (and its messenger) has gone.
   void _snack(ScaffoldMessengerState messenger, String text) {
@@ -271,10 +409,35 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
     _footer = system == null
         ? '${swatch.systemId}, colours approximate'
         : cardFooterText(system.brand, system.name);
+    final storedPageSize = ref.watch(pdfPageSizeProvider);
+    _storedPageSize = storedPageSize.value ?? defaultPdfPageSize;
+    final activeValue = ref.watch(activeSystemProvider);
+    final paletteValue = ref.watch(activePaletteProvider);
+    final catalogueValue = ref.watch(catalogueProvider);
+    bool settled(AsyncValue<Object?> v) => v.hasValue || v.hasError;
+    final shoppingLoaded =
+        settled(activeValue) &&
+        settled(paletteValue) &&
+        settled(catalogueValue);
+    _shopping = pdfShoppingSections(
+      swatch: swatch,
+      active: activeValue.value,
+      palette: paletteValue.value ?? const [],
+      catalogue: catalogueValue.value ?? const [],
+    );
     final png = _format.isPng;
+    final pdfReady =
+        _photoLoaded &&
+        footerLoaded &&
+        shoppingLoaded &&
+        settled(storedPageSize);
     final ready =
         !_busy &&
-        (_format != ExportFormat.card || (_photoLoaded && footerLoaded));
+        switch (_format) {
+          ExportFormat.card => _photoLoaded && footerLoaded,
+          ExportFormat.pdf => pdfReady,
+          _ => true,
+        };
     final labels = _currentLabels;
 
     return ListView(
@@ -283,19 +446,40 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
       children: [
         Text('Export “${swatch.name}”', style: theme.textTheme.titleMedium),
         const SizedBox(height: 12),
-        SegmentedButton<ExportFormat>(
+        // Wraps onto more lines, so every format shows on a phone.
+        Wrap(
           key: const ValueKey('export-format'),
-          showSelectedIcon: false,
-          segments: [
+          spacing: 8,
+          runSpacing: 4,
+          children: [
             for (final f in ExportFormat.values)
-              ButtonSegment(
-                value: f,
+              ChoiceChip(
                 label: Text(f.label, key: ValueKey('export-format-${f.name}')),
+                showCheckmark: false,
+                selected: _format == f,
+                onSelected: (_) => setState(() => _format = f),
               ),
           ],
-          selected: {_format},
-          onSelectionChanged: (s) => setState(() => _format = s.single),
         ),
+        if (_format == ExportFormat.pdf) ...[
+          const SizedBox(height: 12),
+          SegmentedButton<PdfPageSize>(
+            key: const ValueKey('export-page-size'),
+            showSelectedIcon: false,
+            segments: [
+              for (final p in PdfPageSize.values)
+                ButtonSegment(
+                  value: p,
+                  label: Text(p.label, key: ValueKey('export-page-${p.name}')),
+                ),
+            ],
+            selected: {_currentPageSize},
+            // Until the stored size arrives, a pick could be overwritten.
+            onSelectionChanged: settled(storedPageSize)
+                ? (s) => _pickPageSize(s.single)
+                : null,
+          ),
+        ],
         if (_format == ExportFormat.strip) ...[
           const SizedBox(height: 12),
           SegmentedButton<bool>(
@@ -336,7 +520,7 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
           ),
         ],
         const SizedBox(height: 16),
-        _preview(theme),
+        _preview(theme, pdfReady: pdfReady),
         const SizedBox(height: 16),
         Wrap(
           spacing: 12,
@@ -362,11 +546,56 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
     );
   }
 
-  Widget _preview(ThemeData theme) {
+  Widget _preview(ThemeData theme, {required bool pdfReady}) {
     final border = BoxDecoration(
       border: Border.all(color: theme.colorScheme.outlineVariant),
       borderRadius: BorderRadius.circular(8),
     );
+    if (_format == ExportFormat.pdf) {
+      final size = _currentPageSize;
+      Future<SwatchPdfResult>? render;
+      if (pdfReady) {
+        final key = (
+          size,
+          _footer,
+          _photo,
+          _shopping.notOwned.length,
+          _shopping.betterMatches.length,
+        );
+        if (_pdfPreviewKey != key) {
+          _pdfPreviewKey = key;
+          _pdfPreview = _renderPdf();
+        }
+        render = _pdfPreview;
+      }
+      return Container(
+        key: const ValueKey('export-pdf-preview'),
+        decoration: border,
+        padding: const EdgeInsets.all(12),
+        child: FutureBuilder<SwatchPdfResult>(
+          future: render,
+          builder: (context, snap) => Text(
+            snap.hasData
+                ? pdfSummary(size, snap.data!.pageCount)
+                : '${size.label} PDF',
+            key: const ValueKey('export-pdf-summary'),
+            style: theme.textTheme.bodyMedium,
+          ),
+        ),
+      );
+    }
+    if (_format == ExportFormat.ase) {
+      final n = swatch.entries.length;
+      return Container(
+        key: const ValueKey('export-text-preview'),
+        decoration: border,
+        padding: const EdgeInsets.all(12),
+        child: Text(
+          'Adobe Swatch Exchange, $n colour${n == 1 ? '' : 's'}',
+          style: theme.textTheme.bodyMedium,
+        ),
+      );
+    }
     if (!_format.isPng) {
       return Container(
         key: const ValueKey('export-text-preview'),

@@ -3,6 +3,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/export/export_labels.dart';
+import '../../core/export/pdf_page_size.dart';
 import '../../core/harmony/harmony_engine.dart' show HarmonyType, WheelModel;
 import '../../core/model/swatch.dart' show SwatchSource;
 
@@ -28,6 +29,10 @@ class AppSettings extends Table {
   /// `encodeExportLabels`. Added in v5.
   TextColumn get exportLabels =>
       text().withDefault(Constant(encodeExportLabels(defaultExportLabels)))();
+
+  /// The paper size of the PDF export. Added in v6.
+  TextColumn get pdfPageSize =>
+      textEnum<PdfPageSize>().withDefault(Constant(defaultPdfPageSize.name))();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -128,7 +133,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'pigmento'));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -145,6 +150,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 5) {
         await m.addColumn(appSettings, appSettings.exportLabels);
+      }
+      if (from < 6) {
+        await m.addColumn(appSettings, appSettings.pdfPageSize);
       }
     },
   );

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/export/export_labels.dart';
+import '../../core/export/pdf_page_size.dart';
 import '../../core/harmony/harmony_engine.dart' show WheelModel;
 import '../db/app_database.dart';
 
@@ -87,6 +88,26 @@ class SettingsRepository {
           exportLabels: Value(encodeExportLabels(labels)),
         ),
       );
+
+  /// The stored PDF page size, or [defaultPdfPageSize] when none is stored.
+  Stream<PdfPageSize> watchPdfPageSize() => _settingsQuery()
+      .watchSingleOrNull()
+      .map((row) => row?.pdfPageSize ?? defaultPdfPageSize)
+      .distinct();
+
+  Future<PdfPageSize> pdfPageSize() async =>
+      (await _settingsQuery().getSingleOrNull())?.pdfPageSize ??
+      defaultPdfPageSize;
+
+  /// Stores [size], leaving every other setting untouched.
+  Future<void> setPdfPageSize(PdfPageSize size) => _db
+      .into(_db.appSettings)
+      .insertOnConflictUpdate(
+        AppSettingsCompanion(
+          id: const Value(_settingsId),
+          pdfPageSize: Value(size),
+        ),
+      );
 }
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(
@@ -106,4 +127,9 @@ final hapticsEnabledProvider = StreamProvider<bool>(
 /// The persisted export labels (pen number only by default).
 final exportLabelsProvider = StreamProvider<Set<ExportLabel>>(
   (ref) => ref.watch(settingsRepositoryProvider).watchExportLabels(),
+);
+
+/// The persisted PDF page size (A4 by default).
+final pdfPageSizeProvider = StreamProvider<PdfPageSize>(
+  (ref) => ref.watch(settingsRepositoryProvider).watchPdfPageSize(),
 );

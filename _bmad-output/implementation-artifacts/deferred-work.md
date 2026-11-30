@@ -13,3 +13,6 @@
 - source_spec: `_bmad-output/specs/spec-pencil-palette/stories/6-colour-wheel-rendering.md`
   summary: Test the Settings "Wheel model" save-failure snackbar (and leave the subtitle unchanged), alongside the story 3 "Could not save" paths.
   evidence: No test makes `setWheelModel` throw; removing the try/catch keeps all tests green. Needs a fake SettingsRepository.
+- source_spec: `_bmad-output/specs/spec-pencil-palette/stories/7-wheel-interaction-haptics-accessibility-harmony-overlay.md`
+  summary: Story 10 adds long-press on a wheel dot to add that pencil to the current swatch (wheel-browser.md).
+  evidence: human decision in story 7: swatches do not exist yet, so long-press moves to the swatch story.

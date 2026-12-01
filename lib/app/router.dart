@@ -71,8 +71,14 @@ GoRouter createRouter({
                 routes: [
                   GoRoute(
                     path: ':id',
-                    builder: (context, state) => SwatchRoute(
-                      id: int.tryParse(state.pathParameters['id']!),
+                    // One page key for every swatch id: going from one swatch
+                    // to another (e.g. to a duplicate) updates the page in
+                    // place instead of animating a new page in.
+                    pageBuilder: (context, state) => MaterialPage(
+                      key: const ValueKey('swatch-detail'),
+                      child: SwatchRoute(
+                        id: int.tryParse(state.pathParameters['id']!),
+                      ),
                     ),
                   ),
                 ],

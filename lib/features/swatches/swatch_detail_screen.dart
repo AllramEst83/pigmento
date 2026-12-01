@@ -65,20 +65,36 @@ Future<T?> guardedWrite<T>(
 
 /// One saved swatch: rename, reorder, swap, note, delete entries,
 /// duplicate, delete, re-match and export. A pushed route at every width.
-class SwatchDetailScreen extends ConsumerWidget {
+class SwatchDetailScreen extends ConsumerStatefulWidget {
   const SwatchDetailScreen({super.key, required this.id});
 
   /// The swatch id from the route, or null when it was not a number.
   final int? id;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final id = this.id;
+  ConsumerState<SwatchDetailScreen> createState() => _SwatchDetailScreenState();
+}
+
+class _SwatchDetailScreenState extends ConsumerState<SwatchDetailScreen> {
+  /// The swatch shown last. While another id loads (e.g. right after
+  /// Duplicate) it stays on screen instead of a loading skeleton flashing.
+  Swatch? _last;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = widget.id;
     final value = id == null
         ? const AsyncData<Swatch?>(null)
         : ref.watch(swatchProvider(id));
+    if (value case AsyncValue(:final value?)) _last = value;
+    final last = _last;
     return switch (value) {
-      AsyncValue(:final value?) => _Detail(swatch: value),
+      // Keyed by id: another swatch starts with fresh state (open swap
+      // row, pending moves), as the page is reused across ids.
+      AsyncValue(:final value?) => _Detail(
+        key: ValueKey(value.id),
+        swatch: value,
+      ),
       AsyncError(:final error) => _Frame(
         title: 'Swatch',
         child: EmptyState.error(
@@ -91,6 +107,7 @@ class SwatchDetailScreen extends ConsumerWidget {
         title: 'Swatch',
         child: Center(child: Text(swatchNotFoundText)),
       ),
+      _ when last != null => _Detail(key: ValueKey(last.id), swatch: last),
       _ => const _Frame(
         title: 'Swatch',
         child: SkeletonList(label: 'Loading the swatch…'),
@@ -115,7 +132,7 @@ class _Frame extends StatelessWidget {
 enum _EntryAction { swap, note, moveUp, moveDown, delete }
 
 class _Detail extends ConsumerStatefulWidget {
-  const _Detail({required this.swatch});
+  const _Detail({super.key, required this.swatch});
 
   final Swatch swatch;
 

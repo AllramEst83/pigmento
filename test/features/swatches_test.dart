@@ -15,6 +15,7 @@ import 'package:pigmento/data/swatches/swatch_repository.dart';
 import 'package:pigmento/features/pencils/collection_providers.dart';
 import 'package:pigmento/features/swatches/swatch_detail_screen.dart';
 import 'package:pigmento/features/swatches/swatches_screen.dart';
+import 'package:pigmento/ui/components/empty_state.dart';
 import 'package:pigmento/ui/theme.dart';
 import 'package:pigmento/ui/themes/graphite_dark.dart';
 
@@ -412,6 +413,24 @@ void main() {
     expect((await _read(tester, s, 1)).name, 'Renamed');
     await tester.pumpAndSettle();
     expect(find.text('Renamed'), findsOneWidget);
+  });
+
+  testWidgets('duplicate goes to the copy without a loading flash', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      seed: (s) => s.add('Original', SwatchSource.picks, [_entry('009')]),
+    );
+    await tester.tap(find.text('Original'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('swatch-duplicate')));
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(find.byType(SkeletonList), findsNothing);
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Original (copy)'), findsOneWidget);
   });
 
   testWidgets('duplicate opens the copy; delete with undo keeps the id', (

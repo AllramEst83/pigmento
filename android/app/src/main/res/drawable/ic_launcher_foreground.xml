@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pigmento app icon (Instrument design system). Generated: edit tool/icon/generate_icon.py, not this file. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- 070 Scarlet -->
+    <path android:pathData="M54.000,40.000 L54.000,32.027" android:strokeColor="#FFDB1F26" android:strokeWidth="6.5" android:strokeLineCap="round"/>
+    <!-- 030 Orange -->
+    <path android:pathData="M63.899,44.101 L68.457,39.543" android:strokeColor="#FFF47216" android:strokeWidth="6.5" android:strokeLineCap="round"/>
+    <!-- 240 Lemon yellow -->
+    <path android:pathData="M68.000,54.000 L75.017,54.000" android:strokeColor="#FFF2EF1D" android:strokeWidth="6.5" android:strokeLineCap="round"/>
+    <!-- 220 Grass green -->
+    <path android:pathData="M63.899,63.899 L68.053,68.053" android:strokeColor="#FF1AAE59" android:strokeWidth="6.5" android:strokeLineCap="round"/>
+    <!-- 171 Turquoise blue -->
+    <path android:pathData="M54.000,68.000 L54.000,71.500" android:strokeColor="#FF33BCCF" android:strokeWidth="6.5" android:strokeLineCap="round"/>
+    <!-- 140 Ultramarine -->
+    <path android:pathData="M44.101,63.899 L40.879,67.121" android:strokeColor="#FF1959A6" android:strokeWidth="6.5" android:strokeLineCap="round"/>
+    <!-- 131 Periwinkle blue -->
+    <path android:pathData="M40.000,54.000 L35.413,54.000" android:strokeColor="#FF5F53AE" android:strokeWidth="6.5" android:strokeLineCap="round"/>
+    <!-- 090 Purple -->
+    <path android:pathData="M44.101,44.101 L38.444,38.444" android:strokeColor="#FFB30F8E" android:strokeWidth="6.5" android:strokeLineCap="round"/>
+    <!-- pointer -->
+    <path android:pathData="M54.000,27.000 L59.000,21.000 L49.000,21.000 Z" android:fillColor="#FFE8E9EB" android:strokeColor="#FFE8E9EB" android:strokeWidth="1.2" android:strokeLineJoin="round"/>
+    <!-- readout hub and the selected pencil, 070 Scarlet -->
+    <path android:pathData="M45.000,54.000 a9.0,9.0 0 1,0 18.0,0 a9.0,9.0 0 1,0 -18.0,0 Z" android:fillColor="#FF272A2E"/>
+    <path android:pathData="M48.500,54.000 a5.5,5.5 0 1,0 11.0,0 a5.5,5.5 0 1,0 -11.0,0 Z" android:fillColor="#FFDB1F26"/>
+</vector>

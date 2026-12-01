@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/matching/match_thresholds.dart';
@@ -39,7 +41,7 @@ class MatchRow extends StatelessWidget {
   /// "2", or "6+7" for a duplicate.
   final String index;
 
-  /// One photo colour, or two when two photo colours share this pencil.
+  /// The photo colours that share this pencil (one or more).
   final List<Color> photoColors;
   final Color pencilColor;
   final String code;
@@ -83,6 +85,7 @@ class MatchRow extends StatelessWidget {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(Radii.sm),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
                 flex: 45,
@@ -126,9 +129,19 @@ class MatchRow extends StatelessWidget {
                       else
                         Row(
                           children: [
-                            for (final (i, c)
-                                in photoColors.take(2).indexed) ...[
-                              pair(c, 18, photoKeys?.elementAtOrNull(i)),
+                            // Every photo colour gets a box; together
+                            // they fill the width two boxes used to (40),
+                            // and never get thinner than 6.
+                            for (final (i, c) in photoColors.indexed) ...[
+                              pair(
+                                c,
+                                math.max(
+                                  6,
+                                  (40 - 2 * photoColors.length) /
+                                      photoColors.length,
+                                ),
+                                photoKeys?.elementAtOrNull(i),
+                              ),
                               const SizedBox(width: 2),
                             ],
                           ],

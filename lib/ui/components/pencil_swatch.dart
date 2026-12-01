@@ -80,6 +80,7 @@ class PencilSwatch extends StatelessWidget {
               child: photoColor == null
                   ? ColoredBox(color: color)
                   : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Expanded(
                           flex: 45,

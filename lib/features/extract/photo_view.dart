@@ -176,9 +176,17 @@ class _PhotoViewState extends ConsumerState<PhotoView> {
                     children: [
                       Positioned.fill(child: picture),
                       for (final m in markers)
+                        // Centred on the sample, but kept inside the photo
+                        // so edge samples are not clipped.
                         Positioned(
-                          left: m.x * fitted.width - markerSize / 2,
-                          top: m.y * fitted.height - markerSize / 2,
+                          left: (m.x * fitted.width - markerSize / 2).clamp(
+                            0.0,
+                            math.max(0.0, fitted.width - markerSize),
+                          ),
+                          top: (m.y * fitted.height - markerSize / 2).clamp(
+                            0.0,
+                            math.max(0.0, fitted.height - markerSize),
+                          ),
                           child: _Marker(marker: m, valueCheck: valueCheck),
                         ),
                       if (state.pickingWhiteBalance)

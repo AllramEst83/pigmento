@@ -217,6 +217,32 @@ void main() {
     );
   });
 
+  testWidgets('MatchRow draws a visible box for every photo colour', (
+    tester,
+  ) async {
+    const keys = [ValueKey('p0'), ValueKey('p1'), ValueKey('p2')];
+    await _pump(
+      tester,
+      const MatchRow(
+        index: '5',
+        photoColors: [Color(0xFF884466), Color(0xFF994477), Color(0xFFAA5588)],
+        photoKeys: keys,
+        pencilColor: Color(0xFF7A3B6A),
+        code: '099',
+        name: 'Aubergine',
+        grade: MatchGrade.close,
+        deltaE: 6.2,
+        locked: false,
+        semanticLabel: 'Colour 5',
+      ),
+    );
+    for (final k in keys) {
+      final size = tester.getSize(find.byKey(k));
+      expect(size.width, greaterThan(0));
+      expect(size.height, greaterThan(0));
+    }
+  });
+
   testWidgets('HarmonySlotCard no-close says so in words', (tester) async {
     final h = tester.ensureSemantics();
     await _pump(

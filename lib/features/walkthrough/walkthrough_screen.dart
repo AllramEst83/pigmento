@@ -69,13 +69,19 @@ class _WalkthroughScreenState extends State<WalkthroughScreen> {
         ),
         body: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
+            // About 65 characters a line: long lines are hard to track.
+            constraints: const BoxConstraints(maxWidth: 640),
             child: ListView(
               key: const ValueKey('walkthrough-list'),
               padding: const EdgeInsets.only(bottom: 24),
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  padding: const EdgeInsets.fromLTRB(
+                    Space.s4,
+                    Space.s5,
+                    Space.s4,
+                    Space.s4,
+                  ),
                   child: Text(
                     widget.afterSetup
                         ? 'You are set up. Here is how each screen works; '
@@ -83,7 +89,9 @@ class _WalkthroughScreenState extends State<WalkthroughScreen> {
                               'Help or Settings.'
                         : 'How each screen works. Open a section to see '
                               'every control.',
-                    style: theme.textTheme.bodyLarge,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      height: _lineHeight,
+                    ),
                   ),
                 ),
                 for (final s in walkthroughSections)
@@ -111,6 +119,9 @@ class _WalkthroughScreenState extends State<WalkthroughScreen> {
     );
   }
 }
+
+/// Line height for running text: 1.5 is the WCAG 1.4.12 spacing.
+const double _lineHeight = 1.5;
 
 class _Section extends StatelessWidget {
   const _Section({
@@ -142,28 +153,59 @@ class _Section extends StatelessWidget {
             ? const PigmentoGlyph(PigmentoGlyphType.wheel)
             : Icon(section.icon),
       ),
-      title: Text(section.title, style: theme.textTheme.titleMedium),
+      title: Text(section.title, style: theme.textTheme.titleLarge),
       initiallyExpanded: initiallyExpanded,
-      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      tilePadding: const EdgeInsets.symmetric(
+        horizontal: Space.s4,
+        vertical: Space.s1,
+      ),
+      childrenPadding: const EdgeInsets.fromLTRB(
+        Space.s4,
+        0,
+        Space.s4,
+        Space.s6,
+      ),
+      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(section.intro, style: theme.textTheme.bodyMedium),
+        Text(
+          section.intro,
+          style: theme.textTheme.bodyLarge?.copyWith(height: _lineHeight),
+        ),
+        const SizedBox(height: Space.s2),
         for (final item in section.items)
           Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: MergeSemantics(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(item.control, style: theme.textTheme.titleSmall),
-                  const SizedBox(height: 2),
-                  Text(
-                    item.what,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+            padding: const EdgeInsets.only(top: Space.s3),
+            // One pane per control, so each reads as its own block.
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(Radii.lg),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(Space.s4),
+                child: MergeSemantics(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.control,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          height: 1.3,
+                        ),
+                      ),
+                      const SizedBox(height: Space.s2),
+                      // Full-contrast body text: muted grey is harder to
+                      // read in long passages.
+                      Text(
+                        item.what,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: scheme.onSurface,
+                          height: _lineHeight,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),

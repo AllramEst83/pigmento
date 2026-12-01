@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:pigmento/app/app.dart';
 import 'package:pigmento/data/settings/settings_repository.dart';
 import 'package:pigmento/features/settings/settings_screen.dart';
@@ -47,6 +48,32 @@ void main() {
       'graphite_dark',
     );
     expect(find.byKey(const ValueKey('settings-two-columns')), findsNothing);
+  });
+
+  testWidgets('shows the version and build number', (tester) async {
+    PackageInfo.setMockInitialValues(
+      appName: 'Pigmento',
+      packageName: 'app.pigmento',
+      version: '0.0.1',
+      buildNumber: '42',
+      buildSignature: '',
+    );
+    await _pumpSettings(tester, 400);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('app-version')),
+      200,
+    );
+    expect(find.text('0.0.1 (build 42)'), findsOneWidget);
+  });
+
+  test('version label without a build number is just the version', () {
+    final info = PackageInfo(
+      appName: 'Pigmento',
+      packageName: 'app.pigmento',
+      version: '0.0.1',
+      buildNumber: '',
+    );
+    expect(appVersionLabel(info), '0.0.1');
   });
 
   testWidgets('choosing Light stores it', (tester) async {

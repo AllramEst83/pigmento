@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../app/routes.dart';
 import '../../core/harmony/harmony_engine.dart' show WheelModel;
@@ -18,6 +19,17 @@ String wheelModelLabel(WheelModel model) => switch (model) {
   WheelModel.oklch => 'Perceptual OKLCH',
 };
 
+/// The installed app's version and build number.
+final appInfoProvider = FutureProvider<PackageInfo>(
+  (ref) => PackageInfo.fromPlatform(),
+);
+
+/// "0.0.1 (build 42)": the version from pubspec.yaml and the build number
+/// Codemagic passes with --build-number.
+String appVersionLabel(PackageInfo info) => info.buildNumber.isEmpty
+    ? info.version
+    : '${info.version} (build ${info.buildNumber})';
+
 /// Settings, shown full-screen above the navigation shell.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -34,6 +46,7 @@ class SettingsScreen extends ConsumerWidget {
     final haptics = ref.watch(hapticsEnabledProvider).value;
 
     final themeId = ref.watch(themeIdProvider).value;
+    final appInfo = ref.watch(appInfoProvider).value;
 
     final pencils = _Section(
       title: 'PENCILS',
@@ -122,6 +135,12 @@ class SettingsScreen extends ConsumerWidget {
           title: const Text('Debug: colour match'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push(AppRoutes.debugMatch),
+        ),
+        ListTile(
+          key: const ValueKey('app-version'),
+          leading: const Icon(Icons.info_outline),
+          title: const Text('Version'),
+          subtitle: Text(appInfo == null ? '—' : appVersionLabel(appInfo)),
         ),
       ],
     );

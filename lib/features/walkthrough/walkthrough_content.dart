@@ -420,6 +420,11 @@ const List<WalkthroughSection> walkthroughSections = [
         'Debug: colour match',
         'A developer tool that matches any hex colour to a pencil.',
       ),
+      WalkthroughItem(
+        'Version',
+        'The app version and build number. Mention it when you report a '
+            'problem.',
+      ),
     ],
   ),
 ];

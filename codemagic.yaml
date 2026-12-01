@@ -20,6 +20,9 @@ workflows:
           storeFile=$CM_KEYSTORE_PATH
           EOF
       - name: Build release APK
+        # Version name (0.0.1) comes from pubspec.yaml: bump it by hand for a
+        # release. The build number (Android versionCode, must always rise)
+        # is Codemagic's per-build counter. Settings shows "0.0.1 (build N)".
         script: |
           flutter build apk --release --build-number=$BUILD_NUMBER
     artifacts:
